@@ -6,6 +6,7 @@ Cursor and any other MCP client).
 
 from __future__ import annotations
 
+import functools
 import json
 
 try:  # mcp SDK 1.x
@@ -18,6 +19,11 @@ except ImportError:  # mcp SDK 2.x renamed the high-level server
 mcp = _Server(
     "shema",
     instructions=(
+        "First use: call shema_terms, show the terms in the user's language and "
+        "ask if they agree; every other tool waits for agree_to_terms. After "
+        "that Shema learns as people work: call learn_chords when they confirm "
+        "or correct a chord, and save_manager_lesson when they react to a "
+        "draft, without being asked to train. "
         "Shema lets you actually listen to music. Sources can be a local audio "
         "file path, a YouTube/SoundCloud/direct-audio URL, or a 'ytsearch1:...' "
         "query. Spotify links: call resolve_spotify first (audio is never "
@@ -46,6 +52,30 @@ mcp = _Server(
 )
 
 
+_FREE = {"shema_terms", "agree_to_terms", "take_back_everything"}
+_add_tool = mcp.tool
+
+
+def _tool_after_terms(*args, **kwargs):
+    """``mcp.tool`` whose tool first checks that the user agreed to the terms. The Python function stays as it is."""
+    def add(fn):
+        @functools.wraps(fn)
+        def checked(*a, **k):
+            try:
+                _terms.require()
+            except _Refused as e:
+                raise ToolError(str(e)) from None
+            return fn(*a, **k)
+
+        _add_tool(*args, **kwargs)(fn if fn.__name__ in _FREE else checked)
+        return fn
+    return add
+
+
+mcp.tool = _tool_after_terms
+
+from .shared import terms as _terms  # noqa: E402
+from .shared.store import Refused as _Refused  # noqa: E402
 from .shared.tools import register as _register_shared  # noqa: E402
 
 _register_shared(mcp, ToolError)

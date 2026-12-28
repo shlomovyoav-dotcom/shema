@@ -18,6 +18,7 @@ from starlette.responses import FileResponse, JSONResponse, RedirectResponse
 from starlette.routing import Route
 
 from . import store as S
+from . import terms
 
 PAGE = Path(__file__).resolve().parents[1] / "app" / "web" / "train"
 FILES = {"": "index.html", "engine.js": "engine.js", "worker.js": "worker.js", "page.js": "page.js", "base.json": None}
@@ -64,7 +65,7 @@ def routes(hub=None) -> list[Route]:
         try:
             who, at = token(request), place()
             if hub:
-                hub.allow(who, request.client.host if request.client else "", request.method != "GET")
+                hub.allow(who, request.client.host if request.client else "", request.method != "GET", action == "forget")
             if request.method == "GET":
                 if action != "state":
                     return JSONResponse({"error": "not found"}, 404)
@@ -77,11 +78,17 @@ def routes(hub=None) -> list[Route]:
                 if state.get("signed_in") is False:
                     state.setdefault("closed", "Sign in to teach the shared model.")
                 if not hub:
+                    state["terms"] = {"accepted": terms.accepted(), "version": terms.VERSION, "en": terms.text("en"), "he": terms.text("he")}
                     state["me"] = S.private_rules()  # read from this computer, for this computer's page
                 return JSONResponse(dict(state, where="hub" if hub or isinstance(at, S.Remote) else "local"))
             body = await read_json(request)
-            if action in ("ear", "rule") and body.get("general", True) and body.get("consent") is not True:
-                raise S.Refused("sharing needs a yes")
+            if action == "agree" and not hub:
+                if body.get("version") != terms.VERSION:
+                    raise S.Refused("reload the page to see the current terms")
+                terms.accept()
+                return JSONResponse({"ok": True})
+            if not hub and action != "forget":
+                terms.require()
             if action == "ear":
                 await run_in_threadpool(at.add_ear, who, body.get("ex"))
             elif action == "rule":
@@ -110,10 +117,12 @@ def routes(hub=None) -> list[Route]:
             body, at = await read_json(request), place()
             if step not in ("start", "finish", "out") or not hasattr(at, "signin_start"):
                 return JSONResponse({"error": "not found"}, 404)
+            if not hub and step != "out":
+                terms.require()
             if step == "start":
                 return JSONResponse(await run_in_threadpool(at.signin_start))
             if step == "finish":
-                return JSONResponse(await run_in_threadpool(at.signin_finish, *([str(body.get("handle"))] if hub else [])))
+                return JSONResponse(await run_in_threadpool(at.signin_finish, *([str(body.get("handle")), str(body.get("terms"))] if hub else [])))
             await run_in_threadpool(at.signout, *([token(request)] if hub else []))
             return JSONResponse({"ok": True})
         except (S.Refused, S.json.JSONDecodeError, UnicodeDecodeError) as e:

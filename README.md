@@ -4,7 +4,7 @@ A Claude plugin that listens to music like a musician, drafts a musician's paper
 
 - **Ear.** Key, tempo, form, chords, notes, drums, tuning and chart following from a recording.
 - **Manager.** Drafts for booking, applications, promotion, scoring notes, scheduling and money. It drafts; you send.
-- **One shared model.** Each day you can teach it: open your own recording, type your chart, move the dots where it heard wrong. Give the manager a job and tell it what you would change.
+- **It learns while you work.** Tell it a chord is wrong, or what you would change in a draft, and it learns that. There is nothing to start.
 
 ## Install
 
@@ -15,14 +15,14 @@ You need [uv](https://docs.astral.sh/uv/). ffmpeg is needed only for links and s
 /plugin install shema@shema
 ```
 
-Then say "daily lesson".
+The first time, Shema shows its [terms](shema/shared/terms.en.md) ([Hebrew](shema/shared/terms.he.md)) and asks if you agree. It is free, and in return it learns from your corrections. Then just ask it for something.
 
 ## What is shared when you teach
 
-| Sent, after you tick the box | Never sent |
+| Sent, once you agreed to the terms and signed in | Never sent |
 |---|---|
-| For each chord you checked: 24 numbers from 0 to 99 and the chord's name, in shuffled order | The recording, its title, the chart, the order of the chords |
-| A manager rule, one sentence, if you mark it for everyone | The job, the draft, your notes, rules marked only for you |
+| For each chord you confirmed or corrected: 24 numbers from 0 to 99 and the chord's name, in shuffled order | The recording, its title, the chart, the order of the chords |
+| A manager rule, one sentence, if it is useful to everyone | The job, the draft, your notes, rules about you |
 
 Without `SHEMA_HUB_URL` nothing leaves your computer. "Take back everything I taught" removes your lessons and the model is fitted again without them.
 

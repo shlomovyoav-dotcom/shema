@@ -30,8 +30,9 @@ const Local = { // the plugin's own server
   },
   async start(tell) { this.tell = tell; tell(await this.call("state")); },
   async after() { this.tell(await this.call("state")); },
-  async teach(ex) { await this.call("ear", { ex, consent: true }); await this.after(); },
-  async rule(r) { await this.call("rule", { ...r, consent: true }); await this.after(); },
+  async agree(version) { await this.call("agree", { version }); await this.after(); },
+  async teach(ex) { await this.call("ear", { ex }); await this.after(); },
+  async rule(r) { await this.call("rule", r); await this.after(); },
   async review(id, approved) { await this.call("review", { id, approved }); await this.after(); },
   async forget() { await this.call("forget", {}); await this.after(); },
   async signin(show) {
@@ -207,9 +208,9 @@ function drawAll() {
 }
 const checked = () => S.seg.filter((s) => s.k >= 0 && (s.st === "ok" || s.st === "fixed"));
 function drawTeach() {
-  const n = checked().length, f = S.seg.filter((s) => s.st === "fixed").length, closed = S.state && S.state.closed;
-  $("count").textContent = !S.seg.length ? "Open a recording first." : `${n} of ${S.seg.length} chords checked${f ? `, ${f} corrected` : ""}.` + (n < 4 ? " A lesson needs at least 4." : "");
-  $("teach").disabled = S.demo || closed || !S.state || n < 4 || !$("mine").checked || S.sent; $("mine").disabled = S.demo;
+  const n = checked().length, f = S.seg.filter((s) => s.st === "fixed").length, closed = S.state && S.state.closed, terms = !!(S.state && S.state.terms && S.state.terms.accepted);
+  $("count").textContent = !S.seg.length ? "Open a recording first." : `${n} of ${S.seg.length} chords checked${f ? `, ${f} corrected` : ""}.` + (n < 4 && !terms ? " A lesson needs at least 4." : "");
+  $("teach").disabled = S.demo || closed || !S.state || n < (terms ? 1 : 4) || !(terms || $("mine").checked) || S.sent; $("mine").parentElement.hidden = terms; $("mine").disabled = S.demo;
   if (S.demo) say("taught", "The demo isn’t taught. Open your own recording to teach."); else if (closed) say("taught", closed); else if (!S.sent && !$("taught").classList.contains("bad")) say("taught", "");
 }
 function drawBook() {
@@ -229,10 +230,19 @@ function drawModel() {
   const max = Math.max(4, ...Object.values(st.days).map((d) => d.ear + d.manager)), t = new Date(st.today + "T12:00");
   $("days").replaceChildren(...Array.from({ length: 14 }, (_, i) => { const d = new Date(t); d.setDate(d.getDate() - 13 + i); const key = [d.getFullYear(), String(d.getMonth() + 1).padStart(2, "0"), String(d.getDate()).padStart(2, "0")].join("-"), v = st.days[key] || { ear: 0, manager: 0 }, box = el("span", { title: `${key}: ${v.ear} ear, ${v.manager} manager` }); const a = el("i"), b = el("i", { className: "m" }); a.style.height = 100 * v.ear / max + "%"; b.style.height = 100 * v.manager / max + "%"; box.append(a, b); return box; }));
   $("mineis").textContent = `${st.mine.chords} chords and ${st.mine.rules} shared rules.`; $("forget").disabled = !st.mine.chords && !st.mine.rules;
-  const d = st.days[st.today] || {}; $("today").replaceChildren(el("span", {}, "Today’s ear lesson: ", el("b", { textContent: d.mine_ear ? "done" : "open" })), el("span", {}, "Manager lesson: ", el("b", { textContent: d.mine_manager ? "done" : "open" })));
+  const d = st.days[st.today] || {}; $("today").replaceChildren(el("span", {}, "Learned from you today: ", el("b", { textContent: [d.mine_ear && "chords", d.mine_manager && "management"].filter(Boolean).join(" and ") || "nothing yet" })));
+}
+function drawTerms(t) {
+  const box = $("terms"); if (!t || t.accepted) { if (box.open) box.close(); return; }
+  const show = (lang) => { const at = $("termstext"); at.dir = lang === "he" ? "rtl" : "ltr"; at.lang = lang; let list = null;
+    const bold = (n, s) => { s.split("**").forEach((x, i) => n.append(i % 2 ? el("b", { textContent: x }) : x)); return n; }; at.replaceChildren();
+    for (const line of t[lang].split("\n")) { if (line.startsWith("- ")) { if (!list) at.append(list = el("ul")); list.append(bold(el("li"), line.slice(2))); continue; } list = null; if (line.startsWith("# ")) at.append(el("h2", { textContent: line.slice(2) })); else if (line) at.append(bold(el("p"), line)); }
+    $("agree").textContent = lang === "he" ? "אני מסכים/ה" : "I agree"; $("lang").textContent = lang === "he" ? "English" : "עברית"; $("lang").onclick = () => show(lang === "he" ? "en" : "he"); };
+  $("agree").onclick = async () => { $("agree").disabled = true; try { await S.store.agree(t.version); } catch (e) { say("agreed", "Not saved: " + e.message, true); } $("agree").disabled = false; };
+  if (!box.open) { show(/^he/.test(navigator.language) ? "he" : "en"); box.oncancel = (e) => e.preventDefault(); box.showModal(); }
 }
 function onState(st) {
-  const had = S.state; S.state = st; $("signin").hidden = st.signed_in !== false; $("signout").hidden = !st.signed_in; if (st.me) S.me = st.me; drawModel(); drawBook(); drawListen();
+  const had = S.state; S.state = st; drawTerms(st.terms); $("signin").hidden = st.signed_in !== false; $("signout").hidden = !st.signed_in; if (st.me) S.me = st.me; drawModel(); drawBook(); drawListen();
   if (S.seg.length && !checked().length && !S.chart) { const c = S.cur; hearAgain(); S.cur = Math.min(c, S.seg.length - 1); drawAll(); } else if (!had) drawTeach(); else drawAll();
 }
 

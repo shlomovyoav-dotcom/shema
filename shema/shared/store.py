@@ -10,6 +10,7 @@ import datetime as dt
 import hashlib
 import json
 import os
+import re
 import secrets
 import threading
 import urllib.error
@@ -19,7 +20,7 @@ from pathlib import Path
 from . import model as M
 
 KINDS = ["booking", "application", "promotion", "scoring notes", "scheduling", "money", "other"]
-MAX_LESSON, MAX_KEPT, MAX_PER_DAY, MAX_RULE = 400, 2000, 10, 400
+MAX_LESSON, MAX_KEPT, MAX_PER_DAY, MAX_RULE = 400, 2000, 40, 400
 _LOCK = threading.RLock()
 
 
@@ -30,6 +31,10 @@ class Refused(ValueError):
 
 class SignIn(Refused):
     status = 401
+
+
+class Terms(Refused):
+    status = 403
 
 
 class TooMany(Refused):
@@ -69,6 +74,16 @@ def person_id(token: str) -> str:
     if not isinstance(token, str) or len(token) < 20:
         raise Refused("missing or short token")
     return hashlib.sha256(token.encode()).hexdigest()[:20]
+
+
+_PERSONAL = re.compile(r"@|https?:|www\.|[$€£₪]|\d{3}|\d\d[\s.-]\d\d")
+
+
+def for_everyone(rule: str) -> str:
+    """Stops contacts, links, money and long numbers. Names it cannot see: the owner reads every rule first."""
+    if _PERSONAL.search(rule):
+        raise Refused("a rule for everyone can't hold a contact, a link, a sum or a long number; keep it only for yourself or reword it")
+    return rule
 
 
 def clean_rule(kind, rating, rule) -> dict:
@@ -137,8 +152,8 @@ class Store:
 
     def add_ear(self, token: str, ex: list) -> None:
         me = self.who(token)
-        if not isinstance(ex, list) or not 4 <= len(ex) <= MAX_LESSON or not all(M.valid_example(e) for e in ex):
-            raise Refused(f"a lesson is 4 to {MAX_LESSON} checked chords")
+        if not isinstance(ex, list) or not 1 <= len(ex) <= MAX_LESSON or not all(M.valid_example(e) for e in ex):
+            raise Refused(f"a lesson is 1 to {MAX_LESSON} checked chords")
         with _LOCK:
             lessons = self._load("ear", me)
             if any(x["ex"] == ex for x in lessons):
@@ -152,6 +167,7 @@ class Store:
 
     def add_rule(self, token: str, kind, rating, rule) -> dict:
         me, r = self.who(token), clean_rule(kind, rating, rule)
+        for_everyone(r["rule"])
         with _LOCK:
             rules = self._load("manager", me)
             if sum(x["day"] == _today() for x in rules) >= MAX_PER_DAY:
@@ -234,7 +250,9 @@ class Remote:
     def signin_finish(self) -> dict:
         if not self.handle:
             raise Refused("start the sign-in again")
-        r = self._call("/api/signin/finish", {"handle": self.handle})
+        from . import terms
+
+        r = self._call("/api/signin/finish", {"handle": self.handle, "terms": terms.VERSION if terms.accepted() else ""})
         if "token" not in r:
             return {"wait": int(r["wait"])}
         self.handle = None
@@ -255,10 +273,10 @@ class Remote:
         return dict(got, signed_in=bool(self._token()))
 
     def add_ear(self, _, ex):
-        self._call("/api/train/ear", {"ex": ex, "consent": True})
+        self._call("/api/train/ear", {"ex": ex})
 
     def add_rule(self, _, kind, rating, rule):
-        return self._call("/api/train/rule", dict(clean_rule(kind, rating, rule), general=True, consent=True))
+        return self._call("/api/train/rule", dict(clean_rule(kind, rating, rule), general=True))
 
     def review(self, _, rule_id, approved):
         self._call("/api/train/review", {"id": rule_id, "approved": approved})

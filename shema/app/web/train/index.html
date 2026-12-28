@@ -57,7 +57,7 @@ ul{padding:0;margin:8px 0;list-style:none}li{padding:10px 0;border-top:1px solid
 #draft{white-space:pre-wrap;background:#fff;border-radius:8px;padding:14px;border:1px solid var(--line);max-height:420px;overflow:auto}
 @media(max-width:700px){.keys{grid-template-columns:repeat(6,1fr)}.keys.q{grid-template-columns:repeat(4,1fr)}#today{margin:0}}
 @media(prefers-reduced-motion:no-preference){.white{transition:d .2s}}
-#signin{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;max-width:1240px;margin:0 auto;padding:12px 16px}#signin[hidden]{display:none}#signin p{margin:0}
+#signin{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;max-width:1240px;margin:0 auto;padding:12px 16px}#signin[hidden]{display:none}#signin p{margin:0}#terms{max-width:680px;max-height:86vh;overflow:auto;border:0;border-radius:12px;padding:24px;color:inherit;background:#fff}#terms::backdrop{background:#262e35cc}#terms ul{margin:0 0 10px;padding-inline-start:20px}#terms .row{position:sticky;bottom:-24px;background:#fff;padding:12px 0}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
 </head>
@@ -68,6 +68,8 @@ ul{padding:0;margin:8px 0;list-style:none}li{padding:10px 0;border-top:1px solid
   <div id="today" aria-live="polite"></div>
   <claude-header></claude-header>
 </div></header>
+
+<dialog id="terms" aria-labelledby="agree"><div id="termstext"></div><div class="row"><button id="agree" class="main">I agree</button><button id="lang">עברית</button></div><p class="msg" id="agreed" role="status"></p></dialog>
 
 <div id="signin" hidden><p>Sign in with GitHub to teach the shared model. Shema keeps no name or email.</p><button id="dosignin" class="main">Sign in</button><p class="msg" id="signing" role="status"></p></div>
 

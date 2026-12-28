@@ -31,6 +31,7 @@ import numpy as np
 
 from . import model as M
 from . import store as S
+from . import terms
 
 log = logging.getLogger("shema.hub")
 MIN_ACCOUNT_DAYS, SESSION_DAYS, MAX_SESSIONS, MAX_PENDING, FIT_CHORDS = 30, 180, 10, 500, 20_000
@@ -142,8 +143,13 @@ class Hub(S.Store):
         """Reading needs no account when everyone may teach."""
         return "" if self.open and not token else self.who(token)
 
-    def allow(self, token: str, address: str, writing: bool) -> None:
+    def allow(self, token: str, address: str, writing: bool, leaving: bool = False) -> None:
         who = self.who(token) if writing else self.reader(token)
+        if writing:
+            with S._LOCK:
+                s = self._sessions.get(_hash(token), {})
+            if s.get("terms") != terms.VERSION and not leaving:
+                raise S.SignIn("the terms changed: agree to them, then sign in again")
         (self._writes if writing else self._reads).check(who or "at " + address)
 
     def signin_start(self) -> dict:
@@ -159,7 +165,9 @@ class Hub(S.Store):
             self._pending[handle] = {"code": r["device_code"], "wait": wait, "next": now + wait, "ends": now + int(r.get("expires_in", 900))}
         return {"handle": handle, "code": r["user_code"], "url": r["verification_uri"], "wait": wait}
 
-    def signin_finish(self, handle: str) -> dict:
+    def signin_finish(self, handle: str, agreed: str = "") -> dict:
+        if agreed != terms.VERSION:
+            raise S.Terms("update Shema and agree to its terms before signing in")
         now = time.monotonic()
         with S._LOCK:
             p = self._pending.get(handle)
@@ -199,7 +207,7 @@ class Hub(S.Store):
             live = {k: s for k, s in self._sessions.items() if s["day"] >= cut}
             for k in [k for k, s in live.items() if s["who"] == who][: -(MAX_SESSIONS - 1)]:
                 del live[k]
-            live[_hash(token)] = {"who": who, "day": S._today()}
+            live[_hash(token)] = {"who": who, "day": S._today(), "terms": terms.VERSION}
             S._write(self.dir / "sessions.json", live)
             self._sessions = live
         return token

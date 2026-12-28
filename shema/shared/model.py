@@ -10,6 +10,7 @@ nor anything fitted here carries the non-commercial terms of ``chordnet``.
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 
 import numpy as np
@@ -28,6 +29,24 @@ def base_weights() -> np.ndarray:
 
 def label(k: int) -> str:
     return NAMES[k % 12] + SUFFIX[k // 12]
+
+
+def parse_chord(s: str) -> int:
+    """"Bb-7" -> class, or -1 for a quality the model does not have. Twin of ``parseChord`` in engine.js."""
+    m = re.match(r"^([A-Ga-g])([#b♯♭]?)([^/]*)(/.*)?$", s.strip())
+    if not m:
+        return -1
+    root = ({"C": 0, "D": 2, "E": 4, "F": 5, "G": 7, "A": 9, "B": 11}[m[1].upper()] + {"": 0, "#": 1, "♯": 1}.get(m[2], -1)) % 12
+    q = re.sub(r"[()\s]", "", m[3]).replace("♭", "b").replace("♯", "#")
+    q = re.sub(r"Δ|\^|Maj|MAJ|^M(?=[79]|$)|^j7", "maj", q)
+    q = re.sub(r"°|^o(?=7|$)", "dim", re.sub(r"ø7?|^h7?$", "m7b5", re.sub(r"^(min|mi|-)", "m", q)))
+    if re.search(r"^(maj|6|69|6/9|add9|2|5)?$", q):
+        return QUALITIES.index("maj7" if q == "maj" and re.search(r"[Δ^]|7", m[3]) else "maj") * 12 + root
+    for pattern, name in ((r"^maj(7|9|11|13)", "maj7"), (r"^m7?b5|^m7-5|^m9b5|^m11b5", "m7b5"), (r"^dim", "dim"), (r"^m(6|69|add9)?$", "m"),
+                          (r"^m(7|9|11|13)", "m7"), (r"^(7|9|11|13)?sus", "sus4"), (r"^(7|9|11|13|alt)", "7")):
+        if re.search(pattern, q):
+            return QUALITIES.index(name) * 12 + root
+    return -1
 
 
 def valid_example(e) -> bool:

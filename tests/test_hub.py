@@ -11,6 +11,7 @@ from starlette.testclient import TestClient
 from shema.shared import hub as H
 from shema.shared import model as M
 from shema.shared import store as S
+from shema.shared import terms
 from shema.shared.web import routes
 
 OWNER, ANN, BOB = 1, 1000001, 1000002
@@ -52,11 +53,11 @@ def make(tmp_path, monkeypatch):
 
 def sign_in(hub, c, account):
     s = c.post("/api/signin/start", json={}).json()
-    assert c.post("/api/signin/finish", json={"handle": s["handle"]}).json() == {"wait": 0}
+    assert c.post("/api/signin/finish", json={"handle": s["handle"], "terms": terms.VERSION}).json() == {"wait": 0}
     hub.provider.yes(s["code"], account)
-    r = c.post("/api/signin/finish", json={"handle": s["handle"]})
+    r = c.post("/api/signin/finish", json={"handle": s["handle"], "terms": terms.VERSION})
     assert r.status_code == 200, r.text
-    assert c.post("/api/signin/finish", json={"handle": s["handle"]}).status_code == 400, "a sign-in works once"
+    assert c.post("/api/signin/finish", json={"handle": s["handle"], "terms": terms.VERSION}).status_code == 400, "a sign-in works once"
     return {"x-shema-token": r.json()["token"]}
 
 
@@ -65,7 +66,7 @@ def lesson(seed=0, n=6):
 
 
 def teach(c, head, ex):
-    return c.post("/api/train/ear", json={"ex": ex, "consent": True}, headers=head)
+    return c.post("/api/train/ear", json={"ex": ex}, headers=head)
 
 
 def test_two_computers_are_one_person_and_two_accounts_are_two(make):
@@ -76,6 +77,17 @@ def test_two_computers_are_one_person_and_two_accounts_are_two(make):
     hub.refit()
     s = c.get("/api/train/state", headers=a1).json()
     assert s["model"]["people"] == 2 and s["model"]["chords"] == 18 and s["mine"]["chords"] == 12
+
+
+def test_the_hub_takes_only_people_who_agreed_to_the_current_terms(make, monkeypatch):
+    hub, c = make()
+    s = c.post("/api/signin/start", json={}).json()
+    assert c.post("/api/signin/finish", json={"handle": s["handle"]}).status_code == 403
+    head = sign_in(hub, c, ANN)
+    assert teach(c, head, lesson()).status_code == 200
+    monkeypatch.setattr(terms, "VERSION", "later")
+    assert teach(c, head, lesson(2)).status_code == 401 and c.get("/api/train/state", headers=head).status_code == 200
+    assert c.post("/api/train/forget", json={}, headers=head).status_code == 200, "leaving is always possible"
 
 
 def test_nothing_personal_or_secret_is_on_disk(make, tmp_path):
@@ -91,7 +103,7 @@ def test_forget_and_sign_out_leave_nothing(make, tmp_path):
     hub, c = make()
     head = sign_in(hub, c, ANN)
     teach(c, head, lesson())
-    c.post("/api/train/rule", json={"kind": "money", "rating": 3, "rule": "Ask for half up front", "general": True, "consent": True}, headers=head)
+    c.post("/api/train/rule", json={"kind": "money", "rating": 3, "rule": "Ask for half up front", "general": True}, headers=head)
     assert c.post("/api/train/forget", json={}, headers=head).status_code == 200
     assert c.post("/api/signin/out", json={}, headers=head).status_code == 200
     assert teach(c, head, lesson()).status_code == 401
@@ -104,7 +116,7 @@ def test_only_the_owner_approves_and_others_see_only_approved(make):
     hub, c = make()
     owner, ann = sign_in(hub, c, OWNER), sign_in(hub, c, ANN)
     post = lambda who, act, **b: c.post("/api/train/" + act, json=b, headers=who).status_code
-    assert post(ann, "rule", kind="money", rating=3, rule="Ask for half the fee up front", general=True, consent=True) == 200
+    assert post(ann, "rule", kind="money", rating=3, rule="Ask for half the fee up front", general=True) == 200
     assert post(ann, "rule", kind="money", rating=3, rule="my fee is private", general=False) == 400
     mine = c.get("/api/train/state", headers=ann).json()
     assert "me" not in mine and mine["pending"] == [] and mine["playbook"] == [] and not mine["owner"]
@@ -120,7 +132,7 @@ def test_accounts_that_cannot_teach(make, change, said):
     vars(hub.provider).update(change)
     s = c.post("/api/signin/start", json={}).json()
     hub.provider.yes(s["code"], ANN)
-    r = c.post("/api/signin/finish", json={"handle": s["handle"]})
+    r = c.post("/api/signin/finish", json={"handle": s["handle"], "terms": terms.VERSION})
     assert r.status_code == 400 and said in r.json()["error"]
 
 
@@ -130,7 +142,7 @@ def test_invited_only(make):
     assert c.get("/api/train/state", headers=sign_in(hub, c, ANN)).status_code == 200 and sign_in(hub, c, OWNER)
     s = c.post("/api/signin/start", json={}).json()
     hub.provider.yes(s["code"], BOB)
-    assert "invited" in c.post("/api/signin/finish", json={"handle": s["handle"]}).json()["error"]
+    assert "invited" in c.post("/api/signin/finish", json={"handle": s["handle"], "terms": terms.VERSION}).json()["error"]
 
 
 def test_made_up_and_old_tokens_are_refused(make):
@@ -200,7 +212,9 @@ def test_the_plugin_signs_in_teaches_and_signs_out(live, tmp_path):
     hub, c, url = live
     s = c.get("/api/train/state").json()
     assert s["signed_in"] is False and s["closed"] and s["where"] == "hub" and len(s["model"]["weights"]) == 200
-    assert teach(c, {}, lesson()).status_code == 401
+    assert teach(c, {}, lesson()).status_code == 403
+    assert c.post("/api/signin/start", json={}).status_code == 403, "the terms come first"
+    terms.accept()
     code = c.post("/api/signin/start", json={}).json()
     assert "handle" not in code
     hub.provider.yes(code["code"], ANN)
