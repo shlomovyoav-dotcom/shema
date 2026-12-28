@@ -1,0 +1,17 @@
+{
+  "name": "shema",
+  "version": "0.2.0",
+  "description": "Listens to music like a musician, drafts a musician's paperwork, and learns both from the people who teach it.",
+  "author": {
+    "name": "Shema"
+  },
+  "keywords": [
+    "music",
+    "audio",
+    "listening",
+    "transcription",
+    "chords",
+    "mcp"
+  ],
+  "license": "MIT"
+}

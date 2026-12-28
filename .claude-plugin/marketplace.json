@@ -1,0 +1,14 @@
+{
+  "name": "shema",
+  "owner": {
+    "name": "Shema"
+  },
+  "description": "Listens to music like a musician, drafts a musician's paperwork, and learns both from the people who teach it.",
+  "plugins": [
+    {
+      "name": "shema",
+      "source": "./",
+      "description": "Listens to music like a musician, drafts a musician's paperwork, and learns both from the people who teach it."
+    }
+  ]
+}

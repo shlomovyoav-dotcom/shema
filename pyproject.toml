@@ -1,0 +1,51 @@
+[project]
+name = "shema"
+version = "0.1.0"
+description = "Claude plugin + MCP server that gives Claude real ears for music: listening, genre/emotion evidence, chord & melody transcription, style learning."
+requires-python = ">=3.11"
+dependencies = [
+    "mcp[cli]>=1.0.0",
+    "librosa>=0.10.0",
+    "soundfile>=0.12.0",
+    "numpy>=1.24.0",
+    "scipy>=1.10.0",
+    "yt-dlp>=2024.1.0",
+    "mido>=1.3.0",
+    "pyloudnorm>=0.1.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0.0"]
+# The listening studio web app: python -m shema.app
+app = [
+    "fastapi>=0.110.0",
+    "uvicorn>=0.29.0",
+    "python-multipart>=0.0.9",
+]
+# The deep tier (torch, demucs, ...) is NOT an extra: install it with
+# ./install-deep.sh / requirements-deep.txt. Keeping it out of pyproject keeps
+# uv.lock under the plugin's 256 KiB per-file limit.
+
+[project.scripts]
+shema-server = "shema.server:main"
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools.packages.find]
+include = ["shema*"]
+
+[tool.setuptools.package-data]
+"shema.app" = ["web/*.html", "web/train/*"]
+"shema.shared" = ["base.json"]
+"shema.corpus" = ["charts/*.json"]
+
+# uv.lock covers macOS (the plugin's target) and Linux x86_64 (tests, CI).
+# Narrowing the platforms keeps uv.lock under the plugin's 256 KiB file limit.
+[tool.uv]
+environments = [
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+    "sys_platform == 'darwin' and platform_machine == 'x86_64'",
+    "sys_platform == 'linux' and platform_machine == 'x86_64'",
+]

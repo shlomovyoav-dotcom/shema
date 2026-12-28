@@ -1,0 +1,296 @@
+{
+  "oracle_ceiling": 0.9663043478260871,
+  "shortlist": {
+    "rank1": 0.4652173913043478,
+    "in_list_not_rank1": 0.5010869565217392,
+    "absent": 0.03369565217391304
+  },
+  "per_track": [
+    {
+      "player": "sheets",
+      "session": 0,
+      "cold": 0.3696,
+      "generalization": 0.9783,
+      "personalization": 0.9783,
+      "strength_own": 0.2,
+      "strength_other": 0.5
+    },
+    {
+      "player": "sheets",
+      "session": 1,
+      "cold": 0.3478,
+      "generalization": 0.8696,
+      "personalization": 1.0,
+      "strength_own": 0.2,
+      "strength_other": 0.5
+    },
+    {
+      "player": "sheets",
+      "session": 2,
+      "cold": 0.413,
+      "generalization": 0.7174,
+      "personalization": 0.9783,
+      "strength_own": 0.2,
+      "strength_other": 0.5
+    },
+    {
+      "player": "sheets",
+      "session": 3,
+      "cold": 0.3696,
+      "generalization": 0.9783,
+      "personalization": 1.0,
+      "strength_own": 0.2,
+      "strength_other": 0.5
+    },
+    {
+      "player": "blues",
+      "session": 0,
+      "cold": 0.1957,
+      "generalization": 0.2391,
+      "personalization": 0.8696,
+      "strength_own": 0.5,
+      "strength_other": 0.35
+    },
+    {
+      "player": "blues",
+      "session": 1,
+      "cold": 0.087,
+      "generalization": 0.2391,
+      "personalization": 0.7174,
+      "strength_own": 0.35,
+      "strength_other": 0.35
+    },
+    {
+      "player": "blues",
+      "session": 2,
+      "cold": 0.5435,
+      "generalization": 0.7609,
+      "personalization": 0.8261,
+      "strength_own": 0.5,
+      "strength_other": 0.35
+    },
+    {
+      "player": "blues",
+      "session": 3,
+      "cold": 0.3913,
+      "generalization": 0.6304,
+      "personalization": 0.913,
+      "strength_own": 0.75,
+      "strength_other": 0.35
+    },
+    {
+      "player": "bebop",
+      "session": 0,
+      "cold": 0.6304,
+      "generalization": 0.8261,
+      "personalization": 0.9565,
+      "strength_own": 0.1,
+      "strength_other": 0.5
+    },
+    {
+      "player": "bebop",
+      "session": 1,
+      "cold": 0.7391,
+      "generalization": 0.913,
+      "personalization": 0.9783,
+      "strength_own": 0.2,
+      "strength_other": 0.5
+    },
+    {
+      "player": "bebop",
+      "session": 2,
+      "cold": 0.9565,
+      "generalization": 0.8478,
+      "personalization": 0.9783,
+      "strength_own": 0.35,
+      "strength_other": 0.5
+    },
+    {
+      "player": "bebop",
+      "session": 3,
+      "cold": 0.5652,
+      "generalization": 0.8696,
+      "personalization": 0.9783,
+      "strength_own": 0.2,
+      "strength_other": 0.5
+    },
+    {
+      "player": "modal",
+      "session": 0,
+      "cold": 0.5435,
+      "generalization": 0.8696,
+      "personalization": 0.9348,
+      "strength_own": 0.75,
+      "strength_other": 0.35
+    },
+    {
+      "player": "modal",
+      "session": 1,
+      "cold": 0.2391,
+      "generalization": 0.5435,
+      "personalization": 0.8696,
+      "strength_own": 0.5,
+      "strength_other": 0.35
+    },
+    {
+      "player": "modal",
+      "session": 2,
+      "cold": 0.6739,
+      "generalization": 0.8043,
+      "personalization": 0.9783,
+      "strength_own": 0.5,
+      "strength_other": 0.35
+    },
+    {
+      "player": "modal",
+      "session": 3,
+      "cold": 0.4348,
+      "generalization": 0.7826,
+      "personalization": 0.9565,
+      "strength_own": 0.5,
+      "strength_other": 0.35
+    },
+    {
+      "player": "random",
+      "session": 0,
+      "cold": 0.5217,
+      "generalization": 0.6957,
+      "personalization": 0.8261,
+      "strength_own": 0.5,
+      "strength_other": 0.35
+    },
+    {
+      "player": "random",
+      "session": 1,
+      "cold": 0.4565,
+      "generalization": 0.6739,
+      "personalization": 0.7174,
+      "strength_own": 1.0,
+      "strength_other": 0.35
+    },
+    {
+      "player": "random",
+      "session": 2,
+      "cold": 0.5,
+      "generalization": 0.587,
+      "personalization": 0.8696,
+      "strength_own": 0.35,
+      "strength_other": 0.35
+    },
+    {
+      "player": "random",
+      "session": 3,
+      "cold": 0.3261,
+      "generalization": 0.5,
+      "personalization": 0.6087,
+      "strength_own": 0.5,
+      "strength_other": 0.35
+    }
+  ],
+  "cold": {
+    "metric": "score",
+    "mean": 0.4652,
+    "median": 0.4457,
+    "ci95": [
+      0.3826,
+      0.5554
+    ],
+    "n_tracks": 20,
+    "worst": 0.087
+  },
+  "generalization": {
+    "metric": "score",
+    "mean": 0.7163,
+    "median": 0.7717,
+    "ci95": [
+      0.6207,
+      0.8065
+    ],
+    "n_tracks": 20,
+    "worst": 0.2391
+  },
+  "personalization": {
+    "metric": "score",
+    "mean": 0.8967,
+    "median": 0.9457,
+    "ci95": [
+      0.8478,
+      0.9413
+    ],
+    "n_tracks": 20,
+    "worst": 0.6087
+  },
+  "generalization_effect": {
+    "metric": "note onset F1",
+    "before": {
+      "metric": "note onset F1",
+      "mean": 0.4652,
+      "median": 0.4457,
+      "ci95": [
+        0.3826,
+        0.5554
+      ],
+      "n_tracks": 20,
+      "worst": 0.087
+    },
+    "after": {
+      "metric": "note onset F1",
+      "mean": 0.7163,
+      "median": 0.7717,
+      "ci95": [
+        0.6207,
+        0.8065
+      ],
+      "n_tracks": 20,
+      "worst": 0.2391
+    },
+    "delta_mean": 0.2511,
+    "delta_ci95": [
+      0.1761,
+      0.3272
+    ],
+    "supported": true,
+    "verdict": "priors help on held-out sources"
+  },
+  "personalization_effect": {
+    "metric": "note onset F1",
+    "before": {
+      "metric": "note onset F1",
+      "mean": 0.4652,
+      "median": 0.4457,
+      "ci95": [
+        0.3826,
+        0.5554
+      ],
+      "n_tracks": 20,
+      "worst": 0.087
+    },
+    "after": {
+      "metric": "note onset F1",
+      "mean": 0.8967,
+      "median": 0.9457,
+      "ci95": [
+        0.8478,
+        0.9413
+      ],
+      "n_tracks": 20,
+      "worst": 0.6087
+    },
+    "delta_mean": 0.4315,
+    "delta_ci95": [
+      0.35,
+      0.5076
+    ],
+    "supported": true,
+    "verdict": "priors help on held-out sources"
+  },
+  "own_vs_other": {
+    "mean": 0.18043478260869567,
+    "ci95": [
+      0.1152,
+      0.2554
+    ]
+  },
+  "verdict": "PERSONALIZATION IS REAL \u2014 knowing this player resolves ambiguity that knowing the genre does not.",
+  "scope": "synthetic audio; pitch decoding over detected onsets; not rhythm; not a real quintet"
+}

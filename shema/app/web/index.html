@@ -1,0 +1,259 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>shema studio</title>
+<style>
+:root{
+  --sky-top:#b9c6cf; --sky-bot:#dfe6ea; --panel:#f2f5f7; --panel-line:#d5dde2;
+  --ink:#2a3138; --ink-soft:#5b6874; --ml:#8d99a3;
+  --charcoal:#2a3138; --coral:#e26d5a; --ok:#4e9a6f;
+  --mono:ui-monospace,'SF Mono',Menlo,Consolas,monospace;
+  --sans:'Inter',-apple-system,'Segoe UI',system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;padding:0}
+body{min-height:100vh;background:linear-gradient(180deg,var(--sky-top),var(--sky-bot) 46vh,#e9edf0);
+  font-family:var(--sans);color:var(--ink)}
+.wrap{max-width:1080px;margin:0 auto;padding:0 18px 80px}
+
+header{background:var(--charcoal);color:#e8edf1;margin:0 0 34px;
+  box-shadow:0 1px 0 rgba(0,0,0,.25)}
+.hin{max-width:1080px;margin:0 auto;padding:15px 18px;display:flex;align-items:baseline;gap:14px}
+.wordmark{font-weight:700;font-size:19px;letter-spacing:.01em}
+.wordmark i{font-style:normal;color:#9fb4c4}
+.tag{font-family:var(--mono);font-size:11px;color:#93a1ad;letter-spacing:.05em}
+
+.ml{font-family:var(--mono);font-size:10px;letter-spacing:.14em;color:var(--ml);text-transform:lowercase}
+
+.drop{background:var(--panel);border:1.5px dashed var(--panel-line);border-radius:14px;
+  padding:38px 26px;text-align:center;cursor:pointer;transition:border-color .15s,background .15s}
+.drop.hot{border-color:var(--ink-soft);background:#eef3f6}
+.drop h2{margin:0 0 6px;font-size:17px;font-weight:600}
+.drop p{margin:0;color:var(--ink-soft);font-size:13px}
+.drop .ml{display:block;margin-top:14px}
+
+.urlrow{display:flex;gap:10px;margin:14px 0 0}
+.urlrow input{flex:1;border:1px solid var(--panel-line);background:#fff;border-radius:9px;
+  padding:11px 14px;font:400 13px var(--sans);color:var(--ink);outline:none}
+.urlrow input:focus{border-color:var(--ink-soft)}
+.urlrow button{border:0;background:var(--charcoal);color:#e8edf1;border-radius:9px;
+  padding:11px 22px;font:600 12px var(--mono);letter-spacing:.1em;cursor:pointer}
+.urlrow button:disabled{opacity:.45;cursor:default}
+
+.chartrow{margin:16px 0 0;display:flex;flex-direction:column;gap:6px;align-items:flex-start}
+.chartrow select{border:1px solid var(--panel-line);background:#fff;border-radius:9px;
+  padding:10px 12px;font:400 13px var(--sans);color:var(--ink);min-width:min(100%,420px)}
+
+.jobs{margin:22px 0 0;display:flex;flex-direction:column;gap:8px}
+.job{background:#fff;border:1px solid var(--panel-line);border-radius:10px;
+  padding:11px 16px;display:flex;align-items:center;gap:12px;font-size:13px}
+.job .dot{width:8px;height:8px;border-radius:50%;background:var(--ink-soft);flex:none;
+  animation:pulse 1.2s ease-in-out infinite}
+.job.err .dot{background:var(--coral);animation:none}
+.job.ok .dot{background:var(--ok);animation:none}
+@keyframes pulse{0%,100%{opacity:.35}50%{opacity:1}}
+.job .src{color:var(--ink-soft);max-width:34%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.job .stage{font-family:var(--mono);font-size:11.5px;letter-spacing:.03em}
+.job a{color:var(--ink);font-weight:600;text-decoration:none;margin-left:auto}
+
+.libhead{display:flex;align-items:baseline;gap:10px;margin:46px 0 14px}
+.libhead .n{font-family:var(--mono);font-size:11px;color:var(--ink-soft)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:14px}
+.card{position:relative;display:block;background:var(--panel);border:1px solid var(--panel-line);
+  border-radius:12px;padding:14px 16px 13px;text-decoration:none;color:var(--ink);
+  transition:transform .12s,box-shadow .12s}
+.card:hover{transform:translateY(-2px);box-shadow:0 6px 18px rgba(42,49,56,.12)}
+.card svg{display:block;width:100%;height:34px;margin:2px 0 10px}
+.card .t{font-weight:600;font-size:14px;margin:0 0 1px;overflow:hidden;
+  text-overflow:ellipsis;white-space:nowrap;padding-right:18px}
+.card .a{font-size:12px;color:var(--ink-soft);margin:0 0 9px;min-height:15px;
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.card .row{display:flex;gap:8px;flex-wrap:wrap}
+.chip{font-family:var(--mono);font-size:10.5px;color:var(--ink);background:#fff;
+  border:1px solid var(--panel-line);border-radius:6px;padding:3px 7px}
+.card .del{position:absolute;top:9px;right:10px;border:0;background:none;color:var(--ml);
+  font-size:15px;line-height:1;cursor:pointer;padding:3px}
+.card .del:hover{color:var(--coral)}
+.empty{color:var(--ink-soft);font-size:13px;padding:26px 4px}
+footer{margin-top:64px}
+footer .ml{opacity:.8}
+input[type=file]{display:none}
+</style>
+</head>
+<body>
+<header><div class="hin">
+  <span class="wordmark">shema<i>.</i></span>
+  <span class="tag">a listener that has heard you before</span>
+</div></header>
+
+<div class="wrap">
+  <div class="drop" id="drop">
+    <h2>drop a track here</h2>
+    <p>or click to choose — wav · mp3 · m4a · flac · ogg</p>
+    <span class="ml">it will be heard, charted, and remembered</span>
+  </div>
+  <form class="urlrow" id="urlForm">
+    <input id="url" type="url" placeholder="…or paste a youtube / audio url" autocomplete="off">
+    <button type="submit" id="go">listen</button>
+  </form>
+  <div class="chartrow">
+    <label class="ml" for="chart">follow a known form</label>
+    <select id="chart">
+      <option value="">just listen — no chart</option>
+    </select>
+  </div>
+  <input type="file" id="file" accept=".wav,.mp3,.m4a,.flac,.ogg,.webm,audio/*">
+
+  <div class="jobs" id="jobs"></div>
+
+  <div class="libhead">
+    <span class="ml">library — everything it has heard</span>
+    <span class="n" id="count"></span>
+  </div>
+  <div class="grid" id="grid"></div>
+  <div class="empty" id="empty" hidden>nothing yet — drop a track and shema starts listening.</div>
+
+  <footer><span class="ml">shema · charts are hypotheses until an eval is stamped · follow accuracy on real recordings is unmeasured</span></footer>
+</div>
+
+<script>
+"use strict";
+var jobs = {};   // job_id -> last seen state
+
+function esc(s){ var d = document.createElement("i"); d.textContent = s == null ? "" : s; return d.innerHTML; }
+function mmss(t){ t = Math.round(t||0); return Math.floor(t/60) + ":" + String(t%60).padStart(2,"0"); }
+
+/* ---------------------------------------------------------------- library */
+function spark(values){
+  if (!values || !values.length) return "";
+  var w = 220, h = 34, pts = values.map(function(v,i){
+    return (i/(values.length-1)*w).toFixed(1) + "," + (h - 3 - v*(h-8)).toFixed(1);
+  });
+  return '<svg viewBox="0 0 '+w+' '+h+'" preserveAspectRatio="none">' +
+    '<polyline points="'+pts.join(" ")+'" fill="none" stroke="#5b6874" stroke-width="1.4"/>' +
+    '<polygon points="0,'+h+' '+pts.join(" ")+' '+w+','+h+'" fill="rgba(91,104,116,.14)" stroke="none"/></svg>';
+}
+function card(t){
+  return '<a class="card" href="/track/'+t.id+'">' +
+    '<button class="del" data-id="'+t.id+'" title="remove">&times;</button>' +
+    spark(t.spark) +
+    '<p class="t">'+esc(t.title)+'</p>' +
+    '<p class="a">'+esc(t.artist || "—")+'</p>' +
+    '<span class="row">' +
+      '<span class="chip">'+esc(t.key || "?")+'</span>' +
+      '<span class="chip">'+Math.round(t.tempo_bpm||0)+' bpm</span>' +
+      '<span class="chip">'+mmss(t.duration_sec)+'</span>' +
+      '<span class="chip">'+esc(t.arc || "—")+'</span>' +
+    '</span></a>';
+}
+function refreshLibrary(){
+  fetch("/api/library").then(function(r){ return r.json(); }).then(function(rows){
+    document.getElementById("grid").innerHTML = rows.map(card).join("");
+    document.getElementById("count").textContent = rows.length ? rows.length + " tracks" : "";
+    document.getElementById("empty").hidden = rows.length > 0;
+  });
+}
+document.getElementById("grid").addEventListener("click", function(e){
+  var btn = e.target.closest(".del"); if (!btn) return;
+  e.preventDefault();
+  fetch("/api/library/" + btn.dataset.id, {method:"DELETE"}).then(refreshLibrary);
+});
+
+/* ------------------------------------------------------------------- jobs */
+function jobRow(j){
+  var cls = j.status === "error" ? "err" : (j.status === "done" ? "ok" : "");
+  var tail = "";
+  if (j.status === "done" && j.follow_id) {
+    tail = '<a href="/follow/'+j.follow_id+'">open follow &rarr;</a>';
+  } else if (j.status === "done" && j.track_id) {
+    tail = '<a href="/track/'+j.track_id+'">open report &rarr;</a>';
+  } else if (j.status === "error") {
+    tail = '<span class="stage" style="color:#e26d5a">'+esc(j.error)+'</span>';
+  }
+  return '<div class="job '+cls+'"><span class="dot"></span>' +
+    '<span class="src">'+esc(j.source)+'</span>' +
+    '<span class="stage">'+esc(j.stage)+'</span>' + tail + '</div>';
+}
+function paintJobs(){
+  var el = document.getElementById("jobs");
+  el.innerHTML = Object.values(jobs).map(jobRow).join("");
+}
+function poll(){
+  var active = Object.values(jobs).filter(function(j){
+    return j.status === "queued" || j.status === "running"; });
+  if (!active.length) return;
+  Promise.all(active.map(function(j){
+    return fetch("/api/jobs/" + j.id).then(function(r){ return r.json(); });
+  })).then(function(fresh){
+    var libraryChanged = false;
+    fresh.forEach(function(j){
+      if (jobs[j.id] && jobs[j.id].status !== "done" && j.status === "done" && j.track_id) {
+        libraryChanged = true;
+      }
+      jobs[j.id] = j;
+    });
+    paintJobs();
+    if (libraryChanged) refreshLibrary();
+    setTimeout(poll, 1200);
+  });
+}
+function selectedChart(){
+  var el = document.getElementById("chart");
+  return el ? el.value : "";
+}
+function submit(body){
+  var chart = selectedChart();
+  var url = chart ? "/api/follow" : "/api/analyze";
+  if (chart) body.append("chart", chart);
+  fetch(url, {method:"POST", body: body})
+    .then(function(r){ if (!r.ok) return r.json().then(function(e){ throw e; }); return r.json(); })
+    .then(function(res){
+      jobs[res.job_id] = {id: res.job_id, status:"queued", stage:"queued",
+        source: body.get("url") || (body.get("file") && body.get("file").name) || "upload"};
+      paintJobs(); poll();
+    })
+    .catch(function(e){ alert(e.detail || "could not start listening"); });
+}
+
+/* ------------------------------------------------------------------ input */
+var drop = document.getElementById("drop"), fileInput = document.getElementById("file");
+drop.addEventListener("click", function(){ fileInput.click(); });
+fileInput.addEventListener("change", function(){
+  if (!fileInput.files.length) return;
+  var fd = new FormData(); fd.append("file", fileInput.files[0]);
+  submit(fd); fileInput.value = "";
+});
+["dragover","dragleave","drop"].forEach(function(k){
+  document.addEventListener(k, function(e){
+    e.preventDefault();
+    drop.classList.toggle("hot", k === "dragover");
+    if (k !== "drop" || !e.dataTransfer.files.length) return;
+    var fd = new FormData(); fd.append("file", e.dataTransfer.files[0]);
+    submit(fd);
+  });
+});
+document.getElementById("urlForm").addEventListener("submit", function(e){
+  e.preventDefault();
+  var url = document.getElementById("url").value.trim(); if (!url) return;
+  var fd = new FormData(); fd.append("url", url);
+  submit(fd);
+  document.getElementById("url").value = "";
+});
+
+refreshLibrary();
+fetch("/api/charts").then(function(r){ return r.json(); }).then(function(rows){
+  var sel = document.getElementById("chart");
+  if (!sel) return;
+  rows.forEach(function(c){
+    var o = document.createElement("option");
+    o.value = c.id;
+    o.textContent = (c.title || c.id) + (c.performer ? " — " + c.performer : "");
+    sel.appendChild(o);
+  });
+});
+</script>
+</body>
+</html>

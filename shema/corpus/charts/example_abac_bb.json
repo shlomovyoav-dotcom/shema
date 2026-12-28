@@ -1,0 +1,385 @@
+{
+ "schema": "shema.chart/1",
+ "title": "Shema example A (invented ABAC)",
+ "composer": "invented for Shema's tests and demo (2026-10-28)",
+ "performer": null,
+ "album": null,
+ "transcriber": null,
+ "provenance": "Original chord changes written for Shema's tests and demo. Not taken from any recording, transcription or publication. Anchors describe an imagined performance and exist only to exercise anchor_check.",
+ "written_for": "Bb tenor saxophone",
+ "written_key": "G major",
+ "concert_key": "F major",
+ "transpose_to_concert": -2,
+ "meter": [
+  4,
+  4
+ ],
+ "tempo_bpm": 160.0,
+ "form_bars": 32,
+ "pickup_bars": 2,
+ "pickup_chords": "N.C.",
+ "anchors": [
+  {
+   "bar": 3,
+   "chorus": 1,
+   "label": "A",
+   "time_sec": 68.0,
+   "printed": null
+  },
+  {
+   "bar": 35,
+   "chorus": 2,
+   "label": "B",
+   "time_sec": 116.0,
+   "printed": null
+  },
+  {
+   "bar": 67,
+   "chorus": 3,
+   "label": "C",
+   "time_sec": 164.0,
+   "printed": null
+  },
+  {
+   "bar": 99,
+   "chorus": 4,
+   "label": "D",
+   "time_sec": 212.0,
+   "printed": null
+  }
+ ],
+ "bars": [
+  {
+   "bar": 1,
+   "chords": [
+    {
+     "symbol": "Gmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 2,
+   "chords": [
+    {
+     "symbol": "Gmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 3,
+   "chords": [
+    {
+     "symbol": "Bbm7",
+     "beats": 2
+    },
+    {
+     "symbol": "Eb7",
+     "beats": 2
+    }
+   ]
+  },
+  {
+   "bar": 4,
+   "chords": [
+    {
+     "symbol": "Abmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 5,
+   "chords": [
+    {
+     "symbol": "Am7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 6,
+   "chords": [
+    {
+     "symbol": "D7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 7,
+   "chords": [
+    {
+     "symbol": "Bm7",
+     "beats": 2
+    },
+    {
+     "symbol": "E7",
+     "beats": 2
+    }
+   ]
+  },
+  {
+   "bar": 8,
+   "chords": [
+    {
+     "symbol": "Am7",
+     "beats": 2
+    },
+    {
+     "symbol": "D7",
+     "beats": 2
+    }
+   ]
+  },
+  {
+   "bar": 9,
+   "chords": [
+    {
+     "symbol": "Cmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 10,
+   "chords": [
+    {
+     "symbol": "Cm7",
+     "beats": 2
+    },
+    {
+     "symbol": "F7",
+     "beats": 2
+    }
+   ]
+  },
+  {
+   "bar": 11,
+   "chords": [
+    {
+     "symbol": "Bm7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 12,
+   "chords": [
+    {
+     "symbol": "Bbdim7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 13,
+   "chords": [
+    {
+     "symbol": "Am7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 14,
+   "chords": [
+    {
+     "symbol": "D7sus4",
+     "beats": 2
+    },
+    {
+     "symbol": "D7",
+     "beats": 2
+    }
+   ]
+  },
+  {
+   "bar": 15,
+   "chords": [
+    {
+     "symbol": "Gmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 16,
+   "chords": [
+    {
+     "symbol": "F#m7b5",
+     "beats": 2
+    },
+    {
+     "symbol": "B7b9",
+     "beats": 2
+    }
+   ]
+  },
+  {
+   "bar": 17,
+   "chords": [
+    {
+     "symbol": "Em7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 18,
+   "chords": [
+    {
+     "symbol": "A7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 19,
+   "chords": [
+    {
+     "symbol": "Dm7",
+     "beats": 2
+    },
+    {
+     "symbol": "G7",
+     "beats": 2
+    }
+   ]
+  },
+  {
+   "bar": 20,
+   "chords": [
+    {
+     "symbol": "Cmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 21,
+   "chords": [
+    {
+     "symbol": "Cm7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 22,
+   "chords": [
+    {
+     "symbol": "F7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 23,
+   "chords": [
+    {
+     "symbol": "Bm7",
+     "beats": 2
+    },
+    {
+     "symbol": "Bb7",
+     "beats": 2
+    }
+   ]
+  },
+  {
+   "bar": 24,
+   "chords": [
+    {
+     "symbol": "Am7",
+     "beats": 2
+    },
+    {
+     "symbol": "D7",
+     "beats": 2
+    }
+   ]
+  },
+  {
+   "bar": 25,
+   "chords": [
+    {
+     "symbol": "Gmaj7",
+     "beats": 2
+    },
+    {
+     "symbol": "E7",
+     "beats": 2
+    }
+   ]
+  },
+  {
+   "bar": 26,
+   "chords": [
+    {
+     "symbol": "Am7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 27,
+   "chords": [
+    {
+     "symbol": "Ebmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 28,
+   "chords": [
+    {
+     "symbol": "Abmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 29,
+   "chords": [
+    {
+     "symbol": "Gmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 30,
+   "chords": [
+    {
+     "symbol": "Em7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 31,
+   "chords": [
+    {
+     "symbol": "Am7",
+     "beats": 2
+    },
+    {
+     "symbol": "D7",
+     "beats": 2
+    }
+   ]
+  },
+  {
+   "bar": 32,
+   "chords": [
+    {
+     "symbol": "Gmaj7",
+     "beats": 4
+    }
+   ]
+  }
+ ]
+}

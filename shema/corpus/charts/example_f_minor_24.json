@@ -1,0 +1,257 @@
+{
+ "schema": "shema.chart/1",
+ "title": "Shema example B (invented, 24 bars)",
+ "composer": "invented for Shema's tests and demo (2026-10-28)",
+ "performer": null,
+ "album": null,
+ "transcriber": null,
+ "provenance": "Original chord changes written for Shema's tests and demo; used as the wrong-chart control against example A. Written before any test was run against it. Bar 18 carries 'uncertain' only to exercise that schema field.",
+ "written_for": "concert pitch",
+ "written_key": "Ab major / F minor (4 flats)",
+ "concert_key": null,
+ "transpose_to_concert": null,
+ "meter": [
+  4,
+  4
+ ],
+ "tempo_bpm": null,
+ "form_bars": 24,
+ "pickup_bars": 0,
+ "anchors": [
+  {
+   "bar": 1,
+   "chorus": 1,
+   "label": "1st chorus",
+   "time_sec": null
+  },
+  {
+   "bar": 25,
+   "chorus": 2,
+   "label": "2nd chorus",
+   "time_sec": null
+  }
+ ],
+ "bars": [
+  {
+   "bar": 1,
+   "chords": [
+    {
+     "symbol": "Fm7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 2,
+   "chords": [
+    {
+     "symbol": "Fm7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 3,
+   "chords": [
+    {
+     "symbol": "Dbmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 4,
+   "chords": [
+    {
+     "symbol": "Dbmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 5,
+   "chords": [
+    {
+     "symbol": "Bbm7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 6,
+   "chords": [
+    {
+     "symbol": "Eb7sus4",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 7,
+   "chords": [
+    {
+     "symbol": "Abmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 8,
+   "chords": [
+    {
+     "symbol": "Abmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 9,
+   "chords": [
+    {
+     "symbol": "Gm7b5",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 10,
+   "chords": [
+    {
+     "symbol": "C7b9",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 11,
+   "chords": [
+    {
+     "symbol": "Fm7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 12,
+   "chords": [
+    {
+     "symbol": "Fm7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 13,
+   "chords": [
+    {
+     "symbol": "Bbm7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 14,
+   "chords": [
+    {
+     "symbol": "Eb7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 15,
+   "chords": [
+    {
+     "symbol": "Abmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 16,
+   "chords": [
+    {
+     "symbol": "Dbmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 17,
+   "chords": [
+    {
+     "symbol": "Gbmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 18,
+   "chords": [
+    {
+     "symbol": "Fm7",
+     "beats": 4
+    }
+   ],
+   "uncertain": true
+  },
+  {
+   "bar": 19,
+   "chords": [
+    {
+     "symbol": "Ebm7",
+     "beats": 2
+    },
+    {
+     "symbol": "Ab7",
+     "beats": 2
+    }
+   ]
+  },
+  {
+   "bar": 20,
+   "chords": [
+    {
+     "symbol": "Dbmaj7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 21,
+   "chords": [
+    {
+     "symbol": "Gm7b5",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 22,
+   "chords": [
+    {
+     "symbol": "C7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 23,
+   "chords": [
+    {
+     "symbol": "Fm7",
+     "beats": 4
+    }
+   ]
+  },
+  {
+   "bar": 24,
+   "chords": [
+    {
+     "symbol": "C7sus4",
+     "beats": 4
+    }
+   ]
+  }
+ ]
+}

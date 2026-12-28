@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Shema trainer</title>
+<meta name="claude:search" content="A trainer for a shared music model. A musician opens a recording and a chart, corrects the chords the model heard by moving dots on a spectrum, and teaches one model that many people share. A second tab teaches a music manager with tasks, ratings and rules. Looks like a pale blue audio plugin with dark knobs.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:light;--sky:#b7c8d4;--sky2:#dce6ec;--panel:#f3f6f8;--line:#c3d0d9;--ink:#1f272e;--soft:#46545f;--dark:#262e35;--slate:#6f8798;
+--root:#e4572e;--third:#f2b134;--fifth:#2f9c95;--seventh:#7457c2;--ok:#1f7a5c}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--sky2);color:var(--ink);font:16px/1.5 Figtree,system-ui,sans-serif;overflow-x:clip}
+button,select,input,textarea{font:inherit;color:inherit}
+button{min-height:44px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:0 14px;cursor:pointer}
+button:hover{border-color:var(--slate)}button:disabled{opacity:.45;cursor:default}
+button.main{background:var(--dark);border-color:var(--dark);color:#fff;font-weight:600}
+:focus-visible{outline:3px solid #2f6fdb;outline-offset:2px}
+[hidden]{display:none!important}
+header{background:var(--dark);color:#eef3f6}
+header>div,main{max-width:1240px;margin:auto;padding-inline:16px}
+header>div{display:flex;align-items:center;gap:6px 20px;flex-wrap:wrap;padding-block:8px}
+h1{font-size:24px;font-weight:700;letter-spacing:-.02em;margin:0}
+nav{display:flex;gap:2px}nav button{background:none;border:0;color:#b8c6d0;padding:0 14px}
+nav button[aria-selected=true]{color:#fff;box-shadow:inset 0 -3px #fff;border-radius:0}
+#today{margin-inline-start:auto;font-size:14px;display:flex;gap:14px;color:#cfdae2}#today b{color:#fff}
+claude-header{--claude-color:#eef3f6}
+#hero{background:linear-gradient(var(--sky),#cbd8e1);border-bottom:1px solid var(--line)}
+#hero>div{max-width:1240px;margin:auto;position:relative}
+#graph{display:block;width:100%;height:clamp(250px,40vh,380px);touch-action:pan-y}
+#graph .dot{cursor:ew-resize}#graph text{font:600 13px Figtree,system-ui,sans-serif;pointer-events:none}
+#name{position:absolute;left:16px;top:12px;font-size:clamp(34px,6vw,52px);font-weight:700;line-height:1;letter-spacing:-.03em}
+#sure{position:absolute;right:16px;top:14px;text-align:right;font-size:14px;max-width:46%}
+#lane{display:flex;overflow-x:auto;background:var(--dark);height:64px;scrollbar-width:thin;position:relative}
+#lane button{flex:none;border:0;border-radius:0;border-right:1px solid #46525c;background:#36414a;color:#dfe8ee;height:52px;min-height:52px;padding:0 6px;font-weight:600;font-size:15px;overflow:hidden;white-space:nowrap}
+#lane .ok{background:#2c6e59}#lane .fixed{background:#7a4a2a}#lane .skip{color:#7d8b96;text-decoration:line-through}
+#lane [aria-current=true]{box-shadow:inset 0 0 0 3px #fff}#lane .now{background-image:linear-gradient(#ffffff38,#ffffff38)}
+main{padding-block:16px 56px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.keys{display:grid;gap:6px;margin-top:12px;grid-template-columns:repeat(12,1fr)}.keys.q{grid-template-columns:repeat(8,1fr)}
+.keys button{padding:0 2px}.keys [aria-pressed=true]{background:var(--dark);color:#fff;border-color:var(--dark)}
+.cols{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:28px;margin-top:22px}
+h2{font-size:20px;margin:0 0 6px;line-height:1.2}p{margin:0 0 10px;max-width:68ch}
+.say{color:var(--soft);font-size:15px}
+textarea,select,input[type=text]{width:100%;border:1px solid var(--line);border-radius:8px;background:#fff;padding:10px 12px;min-height:44px}
+textarea{resize:vertical}label{display:block;font-weight:600;font-size:15px;margin:12px 0 4px}
+label.tick{display:flex;gap:10px;font-weight:400;align-items:flex-start}label.tick input{width:20px;height:20px;margin:2px 0 0;flex:none}
+#knobs{display:flex;gap:22px;flex-wrap:wrap;align-items:flex-end}
+.knob{text-align:center;font-size:14px;width:92px}.knob svg{display:block;margin:auto;width:68px;height:68px;touch-action:none;cursor:ns-resize;border-radius:50%}
+.knob output{display:block;background:var(--dark);color:#fff;border-radius:5px;margin-top:4px;font-variant-numeric:tabular-nums}
+.msg{min-height:24px;font-size:15px;margin:10px 0 0}.msg.bad{color:#a3260b}
+.big{font-size:44px;font-weight:700;letter-spacing:-.03em;line-height:1.05}
+.bar{height:26px;background:#fff;border-radius:5px;margin:4px 0 12px;overflow:hidden}.bar i{display:block;height:100%;background:var(--slate)}.bar i.new{background:var(--ok)}
+#days{display:grid;grid-template-columns:repeat(14,1fr);gap:4px;margin:8px 0 6px}#days span{height:58px;border-radius:5px;background:#fff;display:flex;flex-direction:column-reverse;overflow:hidden}
+#days i{display:block;background:var(--slate)}#days i.m{background:var(--third)}
+ul{padding:0;margin:8px 0;list-style:none}li{padding:10px 0;border-top:1px solid var(--line)}li small{color:var(--soft);display:block;font-size:14px}
+.stars button{width:48px;padding:0}.stars [aria-pressed=true]{background:var(--dark);color:#fff}
+#draft{white-space:pre-wrap;background:#fff;border-radius:8px;padding:14px;border:1px solid var(--line);max-height:420px;overflow:auto}
+@media(max-width:700px){.keys{grid-template-columns:repeat(6,1fr)}.keys.q{grid-template-columns:repeat(4,1fr)}#today{margin:0}}
+@media(prefers-reduced-motion:no-preference){.white{transition:d .2s}}
+</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
+</head>
+<body>
+<header><div>
+  <h1>shema</h1>
+  <nav role="tablist"><button role="tab" id="t-ear" aria-selected="true" aria-controls="ear">Ear</button><button role="tab" id="t-manager" aria-selected="false" aria-controls="manager">Manager</button><button role="tab" id="t-model" aria-selected="false" aria-controls="model">Shared model</button></nav>
+  <div id="today" aria-live="polite"></div>
+  <claude-header></claude-header>
+</div></header>
+
+<div id="ear" role="tabpanel" aria-labelledby="t-ear">
+  <div id="hero"><div><svg id="graph" role="img" aria-label="Spectrum of the selected chord, with the chord's notes as movable dots"></svg><div id="name">…</div><div id="sure"></div></div></div>
+  <div id="lane" aria-label="Chords in time"></div>
+  <main>
+    <div class="row">
+      <button id="play" class="main">Play</button><button id="loop">Loop this chord</button><button id="tone">Hear the dots</button>
+      <button id="prev" aria-label="Previous chord">←</button><button id="next" aria-label="Next chord">→</button>
+      <button id="right" class="main">That’s right</button><button id="skip">Not sure, skip</button><button id="split">Split in two</button>
+    </div>
+    <div class="keys" id="roots" aria-label="Root"></div>
+    <div class="keys q" id="quals" aria-label="Chord type"></div>
+    <div class="cols">
+      <section>
+        <h2>Today’s recording</h2>
+        <p class="say" id="about"></p>
+        <div class="row"><button id="open" class="main">Open my recording</button><button id="demo">Demo tune</button><input type="file" id="file" accept="audio/*,.wav,.mp3,.m4a,.flac,.ogg" hidden></div>
+        <p class="msg" id="heard" role="status"></p>
+        <div id="knobs"></div>
+      </section>
+      <section>
+        <h2>My chart</h2>
+        <label for="chart">Bars between lines, one form</label>
+        <textarea id="chart" rows="4" spellcheck="false" placeholder="| Dm7 | G7 | Cmaj7 | % |"></textarea>
+        <div class="row" style="margin-top:8px"><select id="meter" aria-label="Beats in a bar" style="width:auto"><option value="4">4 beats a bar</option><option value="3">3 beats a bar</option><option value="5">5 beats a bar</option><option value="6">6 beats a bar</option><option value="7">7 beats a bar</option></select>
+        <button id="lay">Lay it on the recording</button><button id="back" aria-label="Move chart one beat earlier" disabled>−1 beat</button><button id="fwd" aria-label="Move chart one beat later" disabled>+1 beat</button><button id="half" disabled>Half time</button><button id="dbl" disabled>Double time</button><button id="all" disabled>The chart is right</button></div>
+        <p class="msg" id="fits" role="status"></p>
+      </section>
+      <section>
+        <h2>Teach the shared model</h2>
+        <p id="count"></p>
+        <label class="tick" for="mine"><input type="checkbox" id="mine"><span>I made this recording and chart, or I’m allowed to use them for this. Send the chords I checked.</span></label>
+        <p class="say">Sent for each chord: 24 numbers for how strong each note is, and the chord’s name, in shuffled order. The recording, its title and the chart stay with you.</p>
+        <button id="teach" class="main" disabled>Teach Shema</button>
+        <p class="msg" id="taught" role="status"></p>
+      </section>
+    </div>
+  </main>
+</div>
+
+<main id="manager" role="tabpanel" aria-labelledby="t-manager" hidden>
+  <div class="cols" style="margin-top:6px">
+    <section>
+      <h2>Give the manager a job</h2>
+      <label for="kind">Kind of job</label><select id="kind"></select>
+      <label for="task">What do you need?</label><textarea id="task" rows="5" placeholder="Write to a club about a trio night in March. Ask about the fee and the backline."></textarea>
+      <div class="row" style="margin-top:8px"><button id="ask" class="main">Draft it</button></div>
+      <p class="msg" id="asked" role="status"></p>
+      <label for="pasted" id="pastel">Shema’s draft</label><textarea id="pasted" rows="9" placeholder="The draft appears here. You can also paste one from your chat with Claude."></textarea>
+    </section>
+    <section>
+      <h2>Tell it how that went</h2>
+      <label id="rl">How good was it, 1 to 5?</label><div class="row stars" id="stars" role="group" aria-labelledby="rl"></div>
+      <label for="note">What was wrong, or right?</label><textarea id="note" rows="3" placeholder="It asked about money in the first line."></textarea>
+      <label for="rule">The rule for next time, in one sentence</label><textarea id="rule" rows="2" maxlength="400" placeholder="Open with the music and the date; leave the fee for the second message."></textarea>
+      <label class="tick" for="gen"><input type="checkbox" id="gen"><span>Share this one sentence with everyone. It has no names, fees or anything private about me.</span></label>
+      <p class="say">Without the tick, the rule is used only for you. The job, the draft and your notes are never shared.</p>
+      <button id="save" class="main">Save the lesson</button><p class="msg" id="saved" role="status"></p>
+    </section>
+    <section>
+      <div id="review" hidden><h2>Waiting for your approval</h2><ul id="pending"></ul></div>
+      <h2>Rules the manager follows</h2><ul id="book"></ul>
+    </section>
+  </div>
+</main>
+
+<main id="model" role="tabpanel" aria-labelledby="t-model" hidden>
+  <div class="cols" style="margin-top:6px">
+    <section><h2 id="mhead"></h2><p id="mbody"></p><div id="bars"></div></section>
+    <section><h2>Last 14 days</h2><div id="days"></div><p class="say">Blue is ear lessons, yellow is manager lessons, from everyone.</p>
+      <h2 style="margin-top:22px">What I taught</h2><p id="mineis"></p><div class="row"><button id="forget">Take back everything I taught</button><button id="sureforget" hidden>Yes, take it back</button></div><p class="msg" id="forgot" role="status"></p></section>
+  </div>
+</main>
+<script src="engine.js"></script>
+<script src="page.js"></script>
+</body>
+</html>

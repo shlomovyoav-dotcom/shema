@@ -1,0 +1,18 @@
+# Deep tier: neural stem separation, polyphonic transcription, cent-precise pitch.
+# Install AFTER requirements.txt, ideally via ./install-deep.sh (basic-pitch
+# needs --no-deps on Python >= 3.12 because it pins an old TensorFlow).
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch>=2.0.0
+torchaudio>=2.0.0
+demucs>=4.0.0
+torchcrepe>=0.0.23
+mir_eval>=0.7
+onnxruntime>=1.16.0
+pretty-midi>=0.2.9
+resampy>=0.4.0
+faster-whisper>=1.0.0
+transformers>=4.40.0
+# beats/downbeats/meter (MIT, code+weights); weights fetched on first use from cloud.cp.jku.at
+beat_this @ git+https://github.com/CPJKU/beat_this.git
+# optional, NON-COMMERCIAL models (CC BY-NC-SA): madmom backend, opt-in only
+# madmom @ git+https://github.com/CPJKU/madmom.git
