@@ -16,7 +16,8 @@ def register(mcp, ToolError) -> None:
     @mcp.tool()
     def open_trainer() -> str:
         """Open the daily lesson: a page on this computer where the musician drops their own recording and chart,
-        fixes the chords Shema got wrong, and teaches the shared model. Returns the address to open in a browser."""
+        fixes the chords Shema got wrong, and teaches the shared model. When a shared hub is set, signing in to it
+        happens on this page too. Returns the address to open in a browser."""
         from .web import start_in_background
 
         return call(start_in_background)
@@ -63,11 +64,14 @@ def register(mcp, ToolError) -> None:
         from . import model as M
 
         y, _, _ = load_audio(source, start=start, duration=duration, sr=M.SR)
-        m = call(S.current().state, S.my_token())["model"]
+        try:
+            m, which = S.current().state(S.my_token())["model"], None
+        except S.Refused as e:  # signed out or offline: still hear, and say with what
+            m, which = {"weights": M.base_weights(), "released": False}, f"base ({e})"
         bpm, beats = librosa.beat.beat_track(y=y, sr=M.SR, units="time")
         times = beats[::2] if len(beats) > 4 else np.arange(0, len(y) / M.SR, 1.0)
         chords = M.hear(y, times, np.array(m["weights"]))
         for c in chords:
             c["start"], c["end"] = round(c["start"] + start, 2), round(c["end"] + start, 2)
-        return json.dumps({"bpm": round(float(np.atleast_1d(bpm)[0]), 1), "model": "taught by people" if m["released"] else "base (nothing released yet)",
+        return json.dumps({"bpm": round(float(np.atleast_1d(bpm)[0]), 1), "model": which or ("taught by people" if m["released"] else "base (nothing released yet)"),
                            "real_audio_accuracy": "unmeasured", "chords": chords}, ensure_ascii=False)

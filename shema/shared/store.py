@@ -25,6 +25,15 @@ _LOCK = threading.RLock()
 
 class Refused(ValueError):
     """The request cannot be accepted; the message is safe to show."""
+    status = 400
+
+
+class SignIn(Refused):
+    status = 401
+
+
+class TooMany(Refused):
+    status = 429
 
 
 def _today() -> str:
@@ -78,11 +87,23 @@ class Store:
         self.dir, self.owner = Path(folder), owner  # owner: a person id, or None when everyone here is the owner
         self._cache: tuple[str, dict] | None = None
 
+    def who(self, token: str) -> str:
+        return person_id(token)
+
+    reader = who
+
     def is_owner(self, me: str) -> bool:
         return self.owner is None or me == self.owner
 
     def _people(self, what: str) -> dict[str, list]:
         return {f.stem: _read(f, []) for f in sorted((self.dir / what).glob("*.json"))}
+
+    def _load(self, what: str, me: str) -> list:
+        return _read(self.dir / what / f"{me}.json", [])
+
+    def _save(self, what: str, me: str, items: list) -> None:
+        f = self.dir / what / f"{me}.json"
+        _write(f, items) if items else f.unlink(missing_ok=True)
 
     def model(self) -> dict:
         with _LOCK:
@@ -93,7 +114,7 @@ class Store:
             return self._cache[1]
 
     def state(self, token: str) -> dict:
-        me = person_id(token)
+        me = self.reader(token)
         ear, rules, playbook = self._people("ear"), self._people("manager"), _read(self.dir / "playbook.json", [])
         days: dict[str, dict] = {}
         for what, people in (("ear", ear), ("manager", rules)):
@@ -115,32 +136,32 @@ class Store:
         }
 
     def add_ear(self, token: str, ex: list) -> None:
-        me = person_id(token)
+        me = self.who(token)
         if not isinstance(ex, list) or not 4 <= len(ex) <= MAX_LESSON or not all(M.valid_example(e) for e in ex):
             raise Refused(f"a lesson is 4 to {MAX_LESSON} checked chords")
         with _LOCK:
-            f = self.dir / "ear" / f"{me}.json"
-            lessons = _read(f, [])
+            lessons = self._load("ear", me)
+            if any(x["ex"] == ex for x in lessons):
+                raise Refused("you already taught this lesson")
             if sum(x["day"] == _today() for x in lessons) >= MAX_PER_DAY:
                 raise Refused("that is enough lessons for one day")
             lessons.append({"day": _today(), "ex": ex})
             while sum(len(x["ex"]) for x in lessons) > MAX_KEPT:
                 lessons.pop(0)
-            _write(f, lessons)
+            self._save("ear", me, lessons)
 
     def add_rule(self, token: str, kind, rating, rule) -> dict:
-        me, r = person_id(token), clean_rule(kind, rating, rule)
+        me, r = self.who(token), clean_rule(kind, rating, rule)
         with _LOCK:
-            f = self.dir / "manager" / f"{me}.json"
-            rules = _read(f, [])
+            rules = self._load("manager", me)
             if sum(x["day"] == _today() for x in rules) >= MAX_PER_DAY:
                 raise Refused("that is enough rules for one day")
             r.update(id=secrets.token_hex(8), day=_today())
-            _write(f, (rules + [r])[-200:])
+            self._save("manager", me, (rules + [r])[-200:])
         return r
 
     def review(self, token: str, rule_id: str, approved: bool) -> None:
-        if not self.is_owner(person_id(token)):
+        if not self.is_owner(self.who(token)):
             raise Refused("only the owner reviews rules")
         with _LOCK:
             found = next((r for items in self._people("manager").values() for r in items if r["id"] == rule_id), None)
@@ -151,50 +172,107 @@ class Store:
 
     def forget(self, token: str) -> None:
         """Take back everything this person taught. The model is refitted without it."""
-        me = person_id(token)
+        me = self.who(token)
         with _LOCK:
-            gone = {r["id"] for r in _read(self.dir / "manager" / f"{me}.json", [])}
+            gone = {r["id"] for r in self._load("manager", me)}
             for what in ("ear", "manager"):
-                (self.dir / what / f"{me}.json").unlink(missing_ok=True)
+                self._save(what, me, [])
             _write(self.dir / "playbook.json", [p for p in _read(self.dir / "playbook.json", []) if p["id"] not in gone])
 
 
 class Remote:
-    """The same calls against a hub started with ``python -m shema.shared.web --hub``."""
+    """The same calls against a hub (``python -m shema.shared.hub``). The token comes from signing in there, is kept
+    in this computer's folder, and is only ever sent to the hub that gave it."""
 
     def __init__(self, url: str):
         if not url.startswith("https://") and not url.startswith("http://127.0.0.1"):
             raise Refused("SHEMA_HUB_URL must be https")
         self.url = url.rstrip("/")
+        self.file = root() / "hub.json"
+        self.handle: str | None = None
 
-    def _call(self, token: str, path: str, body=None):
-        req = urllib.request.Request(self.url + path, data=None if body is None else json.dumps(body).encode(),
-                                     headers={"content-type": "application/json", "x-shema-token": token})
+    def _token(self) -> str:
+        saved = _read(self.file, {})
+        return saved.get("token", "") if saved.get("url") == self.url else ""
+
+    def _keep(self, token: str) -> None:
+        with _LOCK:
+            self.file.parent.mkdir(parents=True, exist_ok=True)
+            self.file.unlink(missing_ok=True)
+            if token:
+                self.file.touch(0o600)
+                self.file.write_text(json.dumps({"url": self.url, "token": token}))
+
+    def _call(self, path: str, body=None):
+        head, token = {"content-type": "application/json", "user-agent": "shema"}, self._token()
+        if token:
+            head["x-shema-token"] = token
+        req = urllib.request.Request(self.url + path, data=None if body is None else json.dumps(body).encode(), headers=head)
         try:
-            with urllib.request.urlopen(req, timeout=60) as r:
+            with _NO_REDIRECT.open(req, timeout=60) as r:
                 return json.loads(r.read())
         except urllib.error.HTTPError as e:
             try:
-                raise Refused(json.loads(e.read())["error"]) from None
-            except (ValueError, KeyError):
+                said = str(json.loads(e.read())["error"])
+            except (ValueError, KeyError, TypeError):
                 raise Refused(f"the shared model answered {e.code}") from None
-        except urllib.error.URLError:
+            if e.code == 401:
+                if token:
+                    self._keep("")
+                raise SignIn(said) from None
+            raise Refused(said) from None
+        except (OSError, ValueError):
             raise Refused("the shared model cannot be reached") from None
 
-    def state(self, token):
-        return self._call(token, "/api/train/state")
+    def signin_start(self) -> dict:
+        r = self._call("/api/signin/start", {})
+        if not str(r.get("url")).startswith("https://github.com/"):
+            raise Refused("the shared model sent a sign-in address that is not GitHub")
+        self.handle = r["handle"]
+        return {"code": str(r["code"]), "url": r["url"], "wait": int(r["wait"])}
 
-    def add_ear(self, token, ex):
-        self._call(token, "/api/train/ear", {"ex": ex, "consent": True})
+    def signin_finish(self) -> dict:
+        if not self.handle:
+            raise Refused("start the sign-in again")
+        r = self._call("/api/signin/finish", {"handle": self.handle})
+        if "token" not in r:
+            return {"wait": int(r["wait"])}
+        self.handle = None
+        self._keep(r["token"])
+        return {"done": True}
 
-    def add_rule(self, token, kind, rating, rule):
-        return self._call(token, "/api/train/rule", dict(clean_rule(kind, rating, rule), general=True, consent=True))
+    def signout(self) -> None:
+        try:
+            self._call("/api/signin/out", {})
+        finally:
+            self._keep("")
 
-    def review(self, token, rule_id, approved):
-        self._call(token, "/api/train/review", {"id": rule_id, "approved": approved})
+    def state(self, _):
+        try:
+            got = self._call("/api/train/state")
+        except SignIn:
+            got = self._call("/api/train/state")  # an ended sign-in was just dropped; an open hub still answers
+        return dict(got, signed_in=bool(self._token()))
 
-    def forget(self, token):
-        self._call(token, "/api/train/forget", {})
+    def add_ear(self, _, ex):
+        self._call("/api/train/ear", {"ex": ex, "consent": True})
+
+    def add_rule(self, _, kind, rating, rule):
+        return self._call("/api/train/rule", dict(clean_rule(kind, rating, rule), general=True, consent=True))
+
+    def review(self, _, rule_id, approved):
+        self._call("/api/train/review", {"id": rule_id, "approved": approved})
+
+    def forget(self, _):
+        self._call("/api/train/forget", {})
+
+
+class _Stay(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, *a, **k):
+        return None  # a redirect would carry the token to another address
+
+
+_NO_REDIRECT = urllib.request.build_opener(_Stay)
 
 
 def current():

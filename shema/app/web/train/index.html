@@ -57,6 +57,7 @@ ul{padding:0;margin:8px 0;list-style:none}li{padding:10px 0;border-top:1px solid
 #draft{white-space:pre-wrap;background:#fff;border-radius:8px;padding:14px;border:1px solid var(--line);max-height:420px;overflow:auto}
 @media(max-width:700px){.keys{grid-template-columns:repeat(6,1fr)}.keys.q{grid-template-columns:repeat(4,1fr)}#today{margin:0}}
 @media(prefers-reduced-motion:no-preference){.white{transition:d .2s}}
+#signin{display:flex;flex-wrap:wrap;gap:8px 16px;align-items:center;max-width:1240px;margin:0 auto;padding:12px 16px}#signin[hidden]{display:none}#signin p{margin:0}
 </style>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600;700&display=swap">
 </head>
@@ -67,6 +68,8 @@ ul{padding:0;margin:8px 0;list-style:none}li{padding:10px 0;border-top:1px solid
   <div id="today" aria-live="polite"></div>
   <claude-header></claude-header>
 </div></header>
+
+<div id="signin" hidden><p>Sign in with GitHub to teach the shared model. Shema keeps no name or email.</p><button id="dosignin" class="main">Sign in</button><p class="msg" id="signing" role="status"></p></div>
 
 <div id="ear" role="tabpanel" aria-labelledby="t-ear">
   <div id="hero"><div><svg id="graph" role="img" aria-label="Spectrum of the selected chord, with the chord's notes as movable dots"></svg><div id="name">…</div><div id="sure"></div></div></div>
@@ -137,7 +140,7 @@ ul{padding:0;margin:8px 0;list-style:none}li{padding:10px 0;border-top:1px solid
   <div class="cols" style="margin-top:6px">
     <section><h2 id="mhead"></h2><p id="mbody"></p><div id="bars"></div></section>
     <section><h2>Last 14 days</h2><div id="days"></div><p class="say">Blue is ear lessons, yellow is manager lessons, from everyone.</p>
-      <h2 style="margin-top:22px">What I taught</h2><p id="mineis"></p><div class="row"><button id="forget">Take back everything I taught</button><button id="sureforget" hidden>Yes, take it back</button></div><p class="msg" id="forgot" role="status"></p></section>
+      <h2 style="margin-top:22px">What I taught</h2><p id="mineis"></p><div class="row"><button id="forget">Take back everything I taught</button><button id="sureforget" hidden>Yes, take it back</button><button id="signout" hidden>Sign out</button></div><p class="msg" id="forgot" role="status"></p></section>
   </div>
 </main>
 <script src="engine.js"></script>

@@ -90,9 +90,7 @@ def client(tmp_path, monkeypatch):
     monkeypatch.setenv("SHEMA_SHARED_DIR", str(tmp_path))
     monkeypatch.delenv("SHEMA_HUB_URL", raising=False)
 
-    def make(hub=False):
-        return TestClient(Starlette(routes=routes(hub)))
-    return make
+    return lambda: TestClient(Starlette(routes=routes()))
 
 
 LESSON = [[[10] * 24, k] for k in range(6)]
@@ -130,23 +128,6 @@ def test_private_rule_and_draft_never_reach_the_shared_side(client, tmp_path):
     assert "Open with the music" in state and "Open with the music" in shared
     assert "guitar" not in state + shared and "SECRET" not in state + shared
     assert [r["rule"] for r in S.private_rules()] == ["I play guitar, never piano"]
-
-
-def test_hub_only_the_owner_approves_and_others_see_only_approved(client, monkeypatch):
-    owner, ann = "owner-" + "x" * 30, "ann-" + "y" * 30
-    monkeypatch.setenv("SHEMA_HUB_OWNER", S.person_id(owner))
-    c = client(hub=True)
-    as_ = lambda t: {"x-shema-token": t}
-    assert c.get("/api/train/state").status_code == 400, "no token"
-    c.post("/api/train/rule", json={"kind": "money", "rating": 3, "rule": "Ask for half the fee up front", "general": True, "consent": True}, headers=as_(ann))
-    assert c.post("/api/train/rule", json={"kind": "money", "rating": 3, "rule": "my fee is private", "general": False}, headers=as_(ann)).status_code == 400
-    state = c.get("/api/train/state", headers=as_(ann)).json()
-    assert "me" not in state and state["pending"] == [] and state["playbook"] == [] and not state["owner"]
-    rid = c.get("/api/train/state", headers=as_(owner)).json()["pending"][0]["id"]
-    assert c.post("/api/train/review", json={"id": rid, "approved": True}, headers=as_(ann)).status_code == 400
-    assert c.post("/api/train/review", json={"id": rid, "approved": True}, headers=as_(owner)).status_code == 200
-    assert [p["rule"] for p in c.get("/api/train/state", headers=as_(ann)).json()["playbook"]] == ["Ask for half the fee up front"]
-    assert c.get("/train/").status_code == 404, "the hub serves no page"
 
 
 def test_page_files_are_served_and_nothing_else(client):

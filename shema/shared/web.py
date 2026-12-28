@@ -1,7 +1,8 @@
 """The trainer page and its small API. Starlette only, which the MCP server already needs.
 
-    python -m shema.shared.web          your own trainer, on this computer
-    python -m shema.shared.web --hub    the shared model many people teach (set SHEMA_HUB_OWNER first)
+    python -m shema.shared.web    your own trainer, on this computer
+
+The shared model many people teach runs from ``hub.py`` and uses the same API without the page.
 """
 from __future__ import annotations
 
@@ -23,13 +24,13 @@ FILES = {"": "index.html", "engine.js": "engine.js", "worker.js": "worker.js", "
 MAX_BODY = 200_000
 
 
-def routes(hub: bool = False) -> list[Route]:
-    hub_store = S.Store(S.root() / "hub", owner=os.environ.get("SHEMA_HUB_OWNER") or "nobody") if hub else None
+def routes(hub=None) -> list[Route]:
+    """``hub``: a ``hub.Hub``, or None for this computer's own trainer."""
     local: dict = {}
 
     def place():
-        if hub_store:
-            return hub_store
+        if hub:
+            return hub
         url = os.environ.get("SHEMA_HUB_URL")
         key = (url, str(S.root()))
         if key not in local:
@@ -38,6 +39,19 @@ def routes(hub: bool = False) -> list[Route]:
 
     def token(request: Request) -> str:
         return request.headers.get("x-shema-token", "") if hub else S.my_token()
+
+    async def read_json(request: Request) -> dict:
+        if request.headers.get("content-type", "").split(";")[0] != "application/json":
+            raise S.Refused("send JSON")  # also keeps other sites' forms away from the local trainer
+        raw = b""
+        async for part in request.stream():
+            raw += part
+            if len(raw) > MAX_BODY:
+                raise S.Refused("too large")
+        body = S.json.loads(raw)
+        if not isinstance(body, dict):
+            raise S.Refused("send a JSON object")
+        return body
 
     def page(request: Request):
         name = request.path_params.get("name", "")
@@ -49,23 +63,23 @@ def routes(hub: bool = False) -> list[Route]:
         action = request.path_params["action"]
         try:
             who, at = token(request), place()
+            if hub:
+                hub.allow(who, request.client.host if request.client else "", request.method != "GET")
             if request.method == "GET":
                 if action != "state":
                     return JSONResponse({"error": "not found"}, 404)
-                state = await run_in_threadpool(at.state, who)
+                try:
+                    state = await run_in_threadpool(at.state, who)
+                except S.SignIn as e:
+                    if hub:
+                        raise
+                    state = {"signed_in": False, "closed": str(e)[:1].upper() + str(e)[1:] + "."}
+                if state.get("signed_in") is False:
+                    state.setdefault("closed", "Sign in to teach the shared model.")
                 if not hub:
                     state["me"] = S.private_rules()  # read from this computer, for this computer's page
                 return JSONResponse(dict(state, where="hub" if hub or isinstance(at, S.Remote) else "local"))
-            if request.headers.get("content-type", "").split(";")[0] != "application/json":
-                raise S.Refused("send JSON")  # also keeps other sites' forms away from the local trainer
-            raw = b""
-            async for part in request.stream():
-                raw += part
-                if len(raw) > MAX_BODY:
-                    raise S.Refused("too large")
-            body = S.json.loads(raw)
-            if not isinstance(body, dict):
-                raise S.Refused("send a JSON object")
+            body = await read_json(request)
             if action in ("ear", "rule") and body.get("general", True) and body.get("consent") is not True:
                 raise S.Refused("sharing needs a yes")
             if action == "ear":
@@ -87,18 +101,36 @@ def routes(hub: bool = False) -> list[Route]:
                 return JSONResponse({"error": "not found"}, 404)
             return JSONResponse({"ok": True})
         except (S.Refused, S.json.JSONDecodeError, UnicodeDecodeError) as e:
-            return JSONResponse({"error": str(e)}, 400)
+            return JSONResponse({"error": str(e)}, getattr(e, "status", 400))
 
-    out = [Route("/api/train/{action}", api, methods=["GET", "POST"])]
-    if not hub:
+    async def signin(request: Request):
+        """On the hub: GitHub's device flow. On this computer: the same steps, passed on to the hub."""
+        step = request.path_params["step"]
+        try:
+            body, at = await read_json(request), place()
+            if step not in ("start", "finish", "out") or not hasattr(at, "signin_start"):
+                return JSONResponse({"error": "not found"}, 404)
+            if step == "start":
+                return JSONResponse(await run_in_threadpool(at.signin_start))
+            if step == "finish":
+                return JSONResponse(await run_in_threadpool(at.signin_finish, *([str(body.get("handle"))] if hub else [])))
+            await run_in_threadpool(at.signout, *([token(request)] if hub else []))
+            return JSONResponse({"ok": True})
+        except (S.Refused, S.json.JSONDecodeError, UnicodeDecodeError) as e:
+            return JSONResponse({"error": str(e)}, getattr(e, "status", 400))
+
+    out = [Route("/api/train/{action}", api, methods=["GET", "POST"]), Route("/api/signin/{step}", signin, methods=["POST"])]
+    if hub:
+        out.append(Route("/health", lambda r: JSONResponse({"ok": True})))
+    else:
         out += [Route("/train", lambda r: RedirectResponse("/train/")), Route("/train/", page), Route("/train/{name}", page)]
     return out
 
 
-def serve(host="127.0.0.1", port=8341, hub=False) -> None:
+def serve(host="127.0.0.1", port=8341) -> None:
     import uvicorn
 
-    uvicorn.run(Starlette(routes=routes(hub)), host=host, port=port, log_level="warning")
+    uvicorn.run(Starlette(routes=routes()), host=host, port=port, log_level="warning")
 
 
 _running: threading.Thread | None = None
@@ -124,7 +156,6 @@ if __name__ == "__main__":
     a = argparse.ArgumentParser(description="Shema trainer")
     a.add_argument("--host", default="127.0.0.1")
     a.add_argument("--port", type=int, default=8341)
-    a.add_argument("--hub", action="store_true", help="run the shared model that many people teach")
     o = a.parse_args()
-    print(f"shema {'hub' if o.hub else 'trainer'} -> http://{o.host}:{o.port}" + ("" if o.hub else "/train/"))
-    serve(o.host, o.port, o.hub)
+    print(f"shema trainer -> http://{o.host}:{o.port}/train/")
+    serve(o.host, o.port)

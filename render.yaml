@@ -1,0 +1,20 @@
+services:
+  - type: web
+    name: shema-hub
+    runtime: docker
+    region: frankfurt
+    dockerfilePath: ./hub/Dockerfile
+    plan: 0.5c-512mb
+    autoDeployTrigger: "off"
+    healthCheckPath: /health
+    disk:
+      name: lessons
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: SHEMA_HUB_CLIENT_ID
+        sync: false
+      - key: SHEMA_HUB_OWNER
+        sync: false
+      - key: SHEMA_HUB_PEOPLE
+        sync: false

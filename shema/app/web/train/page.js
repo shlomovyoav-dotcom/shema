@@ -24,8 +24,8 @@ function run(job, ...args) {
 
 // ------------------------------------------------------------------ storage
 const Local = { // the plugin's own server
-  async call(path, body) {
-    const r = await fetch("/api/train/" + path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {});
+  async call(path, body, part = "train") {
+    const r = await fetch(`/api/${part}/` + path, body ? { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) } : {});
     const j = await r.json(); if (!r.ok) throw new Error(j.error || "that did not work"); return j;
   },
   async start(tell) { this.tell = tell; tell(await this.call("state")); },
@@ -34,6 +34,11 @@ const Local = { // the plugin's own server
   async rule(r) { await this.call("rule", { ...r, consent: true }); await this.after(); },
   async review(id, approved) { await this.call("review", { id, approved }); await this.after(); },
   async forget() { await this.call("forget", {}); await this.after(); },
+  async signin(show) {
+    let { code, url, wait } = await this.call("start", {}, "signin"); show(code, url);
+    for (;;) { await new Promise((ok) => setTimeout(ok, 1000 * wait)); const r = await this.call("finish", {}, "signin"); if (r.done) return this.after(); wait = r.wait; }
+  },
+  async signout() { try { await this.call("out", {}, "signin"); } finally { await this.after(); } },
 };
 const Cloud = { // a claude.ai artifact
   async start(tell) {
@@ -227,7 +232,7 @@ function drawModel() {
   const d = st.days[st.today] || {}; $("today").replaceChildren(el("span", {}, "Today’s ear lesson: ", el("b", { textContent: d.mine_ear ? "done" : "open" })), el("span", {}, "Manager lesson: ", el("b", { textContent: d.mine_manager ? "done" : "open" })));
 }
 function onState(st) {
-  const had = S.state; S.state = st; if (st.me) S.me = st.me; drawModel(); drawBook(); drawListen();
+  const had = S.state; S.state = st; $("signin").hidden = st.signed_in !== false; $("signout").hidden = !st.signed_in; if (st.me) S.me = st.me; drawModel(); drawBook(); drawListen();
   if (S.seg.length && !checked().length && !S.chart) { const c = S.cur; hearAgain(); S.cur = Math.min(c, S.seg.length - 1); drawAll(); } else if (!had) drawTeach(); else drawAll();
 }
 
@@ -290,12 +295,19 @@ $("ask").onclick = async () => {
 $("save").onclick = async () => {
   const rule = $("rule").value.replace(/\s+/g, " ").trim(), general = $("gen").checked;
   if (!S.rating) return say("saved", "Pick a score from 1 to 5.", true); if (rule.length < 8) return say("saved", "Write the rule in one sentence.", true);
-  if (!S.state || S.state.closed) return say("saved", (S.state && S.state.closed) || "Still connecting. Try again in a moment.", true);
+  if (!S.state || (S.state.closed && (general || S.state.signed_in !== false))) return say("saved", (S.state && S.state.closed) || "Still connecting. Try again in a moment.", true);
   $("save").disabled = true;
   try { await S.store.rule({ kind: $("kind").value, rating: S.rating, rule, general, task: $("task").value, draft: $("pasted").value, note: $("note").value }); say("saved", general ? "Saved. Everyone gets it once the owner approves it." : "Saved for you only."); for (const i of ["rule", "note", "task", "pasted"]) $(i).value = ""; $("gen").checked = false; S.rating = 0; for (const b of $("stars").children) b.setAttribute("aria-pressed", false); }
   catch (e) { say("saved", "Not saved: " + (e.message || "try again"), true); }
   $("save").disabled = false;
 };
+$("dosignin").onclick = async () => {
+  $("dosignin").disabled = true; say("signing", "Asking GitHub for a code…");
+  try { await S.store.signin((code, url) => { say("signing", ""); $("signing").append("Type ", el("b", { textContent: code }), " at ", el("a", { href: url, target: "_blank", rel: "noopener", textContent: "github.com/login/device" }), ". This page goes on by itself."); }); say("signing", ""); }
+  catch (e) { say("signing", "Not signed in: " + (e.message || "try again"), true); }
+  $("dosignin").disabled = false;
+};
+$("signout").onclick = async () => { try { await S.store.signout(); } catch (e) { say("forgot", "Signed out on this computer. The shared model couldn’t be told.", true); } };
 $("forget").onclick = () => { $("sureforget").hidden = false; say("forgot", "This removes your chords and shared rules from the model for good."); };
 $("sureforget").onclick = async () => { $("sureforget").hidden = true; try { await S.store.forget(); say("forgot", "Taken back. The model is learning again without it." + (S.state && S.state.where === "cloud" && !S.state.owner ? " An approved rule goes away the next time the owner opens this page." : "")); } catch (e) { say("forgot", "That didn’t work. Try again.", true); } };
 function tab(name) { for (const t of ["ear", "manager", "model"]) { $(t).hidden = t !== name; $("t-" + t).setAttribute("aria-selected", t === name); } if (name !== "ear") stop(); else drawAll(); }

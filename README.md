@@ -36,4 +36,4 @@ It starts from weights fitted on synthetic chords. Every lesson is added, and on
 
 ## Run a hub
 
-`SHEMA_HUB_OWNER=<your person id> python -m shema.shared.web --hub` serves the shared model. Put it behind HTTPS with a rate limit and sign-in: a token alone does not stop one person from pretending to be many.
+People sign in with GitHub and teach one model together. See [hub/README.md](hub/README.md).
