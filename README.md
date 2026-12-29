@@ -15,6 +15,10 @@ You need [uv](https://docs.astral.sh/uv/). ffmpeg is needed only for links and s
 /plugin install shema@shema
 ```
 
+Shema listens to audio files on your computer. Links (YouTube and the like) are off until you set `SHEMA_ALLOW_DOWNLOAD=1` where Claude runs.
+
+**Deeper hearing (optional, a few GB).** Stem separation, polyphonic notes, lyrics and neural genre/mood tags need extra packages. Run `install-deep.sh` from the plugin's folder, `~/.claude/plugins/cache/shema/shema/<version>/`, and again after the plugin updates. Without it Shema says which tools are missing and the rest works.
+
 The first time, Shema shows its [terms](shema/shared/terms.en.md) ([Hebrew](shema/shared/terms.he.md)) and asks if you agree. It is free, and in return it learns from your corrections. Then just ask it for something.
 
 ## What is shared when you teach

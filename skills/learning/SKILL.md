@@ -22,7 +22,7 @@ Call `shema_terms` in the user's language. Show the whole text, not a summary, a
 4. Would it help any musician? Share it, and tell them the exact sentence. Does it hold a name, fee, instrument, credit, place or contact? Keep it only for them. Not sure: keep it only for them.
 
 ## Honesty
-- `released: false` means everyone still hears with the starting model. Say a correction was added, not that Shema improved.
+- `training_status` shows what they taught today and where the shared model stands. `released: false` means everyone still hears with the starting model. Say a correction was added, not that Shema improved.
 - Shared rules reach others only after the owner approves them.
 - Before sign-in, or without a shared hub, everything is learned on this computer only.
 - "Take back what I taught" or "stop": explain that it deletes everything and stops Shema, get a yes, then call `take_back_everything`.

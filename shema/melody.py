@@ -219,7 +219,8 @@ def transcribe_notes(
 
     use_bp = engine in ("auto", "polyphonic") and basic_pitch_available()
     if engine == "polyphonic" and not basic_pitch_available():
-        raise RuntimeError("polyphonic engine requires basic-pitch (pip install 'basic-pitch[onnx]')")
+        raise RuntimeError("the polyphonic engine needs basic-pitch, part of the deep tier: run install-deep.sh "
+                           "in Shema's plugin folder, or use engine='f0' for a single melodic line")
 
     y, sr, _ = audio_io.load_audio(actual_source, start=start, duration=duration)
 

@@ -162,8 +162,8 @@ def hear(
 
     if not clap_available():
         raise RuntimeError(
-            "CLAP is not installed. Install the deep tier (./install-deep.sh) "
-            "to enable neural semantic hearing."
+            "CLAP is not installed. Install the deep tier (run install-deep.sh "
+            "in Shema's plugin folder) to enable neural semantic hearing."
         )
 
     y, sr, meta = audio_io.load_audio(source, start=start, duration=duration)

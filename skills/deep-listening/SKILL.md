@@ -27,13 +27,24 @@ evidence into genre, emotion, and narrative, and citing it.
 | "What genre/mood is this really / does it sound like X" | `hear_semantics` — CLAP zero-shot; pass custom labels for free-form questions; cross-check against `listen` cues |
 | "Show me / make it visual / give me a chart of this song" | `render_report` — returns an HTML file path; tell the user to open it in a browser |
 | "Learn my style / study these tracks" | `learn_style` |
+| "Which styles / artists do you know already" | `list_styles`, `describe_style`, `list_artists` |
+| "What does the model people taught hear here" | `hear_with_shared_ear` (see the learning skill) |
 | "Which of my styles does this sound like / does this fit the playlist" | `identify_style` |
 | "Compare these two tracks" | `compare_tracks` |
 | Any `open.spotify.com` link | `resolve_spotify` first, then feed a returned `youtube_query` to `listen` |
 
-Sources may be local file paths, YouTube/SoundCloud/direct audio URLs, or
-`ytsearch1:artist title` queries. Long tracks: the default analysis window
-(180s) is usually enough; pass `start` to focus on a chorus or solo.
+Sources are local file paths. Links (YouTube/SoundCloud/direct audio URLs and
+`ytsearch1:artist title` queries) work only after the user opted in to
+downloads by setting `SHEMA_ALLOW_DOWNLOAD=1` where Claude runs; without it
+the tool says so, and you ask for a file instead of retrying. Long tracks: the
+default analysis window (180s) is usually enough; pass `start` to focus on a
+chorus or solo.
+
+Shema has two tiers. The base tier is always there. `hear_semantics`,
+`transcribe_lyrics`, polyphonic `transcribe_notes` and a real `vocals` stem
+need the optional deep tier (`install-deep.sh` in the plugin folder, a few
+GB). When a tool says the deep tier is missing, tell the user in one sentence
+and carry on with what the base tier can do; never fill the gap from memory.
 
 ## Chart-following playbook
 
