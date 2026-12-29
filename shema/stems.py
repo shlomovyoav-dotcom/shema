@@ -43,12 +43,15 @@ def separate(source: str, model: str = "htdemucs") -> dict:
     cache = _stem_cache(path)
 
     existing = {n: cache / f"{n}.wav" for n in STEM_NAMES}
-    if all(p.exists() for p in existing.values()):
-        return {
-            "engine": (cache / "engine.txt").read_text() if (cache / "engine.txt").exists() else "cached",
+    cached_engine = (cache / "engine.txt").read_text() if (cache / "engine.txt").exists() else "cached"
+    # A rough split made before Demucs was installed is done again, not served forever.
+    stale = cached_engine.startswith("hpss") and demucs_available()
+    if all(p.exists() for p in existing.values()) and not stale:
+        return _with_note({
+            "engine": cached_engine,
             "source": meta,
             "stems": {n: str(p) for n, p in existing.items()},
-        }
+        })
 
     if demucs_available():
         stems = _separate_demucs(path, cache, model)
@@ -57,7 +60,17 @@ def separate(source: str, model: str = "htdemucs") -> dict:
         stems = _separate_hpss(path, cache)
         engine = "hpss-fallback"
     (cache / "engine.txt").write_text(engine)
-    return {"engine": engine, "source": meta, "stems": stems}
+    return _with_note({"engine": engine, "source": meta, "stems": stems})
+
+
+def _with_note(result: dict) -> dict:
+    """Say what the fallback cannot do, so nobody analyzes its empty vocals file."""
+    if result["engine"].startswith("hpss"):
+        result["note"] = (
+            "Demucs is not installed (deep tier), so this is a rough harmonic/percussive split: "
+            "'other' is everything pitched, 'bass' is its low end, and 'vocals' is silent."
+        )
+    return result
 
 
 def _separate_demucs(path: Path, cache: Path, model: str) -> dict[str, str]:
@@ -108,4 +121,10 @@ def stem_source(source: str, stem: str | None) -> str:
         return source
     if stem not in STEM_NAMES:
         raise ValueError(f"unknown stem {stem!r}; choose from {STEM_NAMES} or 'mix'")
-    return separate(source)["stems"][stem]
+    result = separate(source)
+    if stem == "vocals" and result["engine"].startswith("hpss"):
+        raise RuntimeError(
+            "the vocals stem needs Demucs, part of the deep tier (run install-deep.sh in Shema's plugin "
+            "folder). Without it use stem='other', or no stem for the full mix."
+        )
+    return result["stems"][stem]

@@ -1,6 +1,6 @@
 {
   "name": "shema",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "description": "Listens to music like a musician, drafts a musician's paperwork, and learns both from the people who teach it.",
   "author": {
     "name": "Shema"
@@ -13,5 +13,18 @@
     "chords",
     "mcp"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "homepage": "https://github.com/shlomovyoav-dotcom/shema",
+  "repository": "https://github.com/shlomovyoav-dotcom/shema",
+  "network": {
+    "hosts": [
+      "shema-hub.onrender.com",
+      "open.spotify.com",
+      "pypi.org",
+      "files.pythonhosted.org",
+      "huggingface.co",
+      "dl.fbaipublicfiles.com",
+      "cloud.cp.jku.at"
+    ]
+  }
 }

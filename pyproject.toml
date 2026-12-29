@@ -1,6 +1,6 @@
 [project]
 name = "shema"
-version = "0.1.0"
+version = "0.4.2"
 description = "Claude plugin + MCP server that gives Claude real ears for music: listening, genre/emotion evidence, chord & melody transcription, style learning."
 requires-python = ">=3.11"
 dependencies = [

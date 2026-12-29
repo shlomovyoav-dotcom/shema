@@ -24,10 +24,15 @@ mcp = _Server(
         "that Shema learns as people work: call learn_chords when they confirm "
         "or correct a chord, and save_manager_lesson when they react to a "
         "draft, without being asked to train. "
-        "Shema lets you actually listen to music. Sources can be a local audio "
-        "file path, a YouTube/SoundCloud/direct-audio URL, or a 'ytsearch1:...' "
-        "query. Spotify links: call resolve_spotify first (audio is never "
+        "Shema lets you actually listen to music. Sources are local audio "
+        "file paths. A YouTube/SoundCloud/direct-audio URL or a "
+        "'ytsearch1:...' query works only after the user opted in to "
+        "downloads (SHEMA_ALLOW_DOWNLOAD=1); otherwise ask for a file. "
+        "Spotify links: call resolve_spotify first (audio is never "
         "downloaded from Spotify), then analyze the suggested youtube_query. "
+        "hear_semantics, transcribe_lyrics, polyphonic notes and a real "
+        "vocals stem need the optional deep tier; when a tool says it is "
+        "missing, pass that on instead of guessing. "
         "Workflow: listen() for a full perceptual report; separate_stems + "
         "transcribe_notes (polyphonic, cent-precise, style-conditioned) and "
         "transcribe_chords for notation; transcribe_drums + groove for beat "
@@ -56,18 +61,36 @@ _FREE = {"shema_terms", "agree_to_terms", "take_back_everything"}
 _add_tool = mcp.tool
 
 
+_DEEP = ("That is part of the deep tier, which is not installed: run install-deep.sh in Shema's plugin "
+         "folder (the README says how), then restart Claude.")
+
+
 def _tool_after_terms(*args, **kwargs):
-    """``mcp.tool`` whose tool first checks that the user agreed to the terms. The Python function stays as it is."""
+    """``mcp.tool`` whose tool first checks that the user agreed to the terms, and whose errors keep their words.
+
+    The MCP SDK (2.x) passes on the text of a ``ToolError`` only: anything else reaches Claude as a bare
+    "Error executing tool". Shema's errors say what to do next (give a file, call resolve_spotify, install the
+    deep tier), so each one is handed over as a ``ToolError``. The Python function stays as it is.
+    """
     def add(fn):
+        free = fn.__name__ in _FREE
+
         @functools.wraps(fn)
         def checked(*a, **k):
             try:
-                _terms.require()
-            except _Refused as e:
-                raise ToolError(str(e)) from None
-            return fn(*a, **k)
+                if not free:
+                    _terms.require()
+                return fn(*a, **k)
+            except ToolError:
+                raise
+            except ModuleNotFoundError as e:
+                raise ToolError(f"{fn.__name__} needs the package {e.name!r}. {_DEEP}") from None
+            except Exception as e:  # noqa: BLE001 - the message is the point
+                known = isinstance(e, (_Refused, ValueError, RuntimeError, FileNotFoundError))
+                text = str(e) or type(e).__name__
+                raise ToolError(text if known else f"{type(e).__name__}: {text}") from None
 
-        _add_tool(*args, **kwargs)(fn if fn.__name__ in _FREE else checked)
+        _add_tool(*args, **kwargs)(checked)
         return fn
     return add
 

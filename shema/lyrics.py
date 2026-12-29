@@ -31,8 +31,9 @@ def transcribe_lyrics(
     """Transcribe sung/spoken words with timestamps + repetition analysis."""
     if not whisper_available():
         raise RuntimeError(
-            "lyrics need faster-whisper: pip install faster-whisper "
-            "(CPU-friendly; downloads a small model on first use)"
+            "lyrics need faster-whisper, part of the deep tier: run "
+            "install-deep.sh in Shema's plugin folder (it downloads a small "
+            "model on first use)"
         )
     from faster_whisper import WhisperModel
 
