@@ -36,10 +36,10 @@ def register(mcp, ToolError) -> None:
         if not user_said_yes:
             raise ToolError("ask the user to confirm first")
         at = S.current()
-        if not isinstance(at, S.Remote) or at._token():
-            call(at.forget, S.my_token())
+        call(at.forget, S.my_token())  # the shared model first: if it can't be reached, nothing here is dropped yet
         if isinstance(at, S.Remote):
             at.signout()
+            S.Store(S.root()).forget(S.my_token())
         terms.withdraw()
         return "Taken back. Notes and personal rules in this computer's own folder were left alone: " + str(S.root() / "private")
 

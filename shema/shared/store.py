@@ -21,6 +21,7 @@ from . import model as M
 
 KINDS = ["booking", "application", "promotion", "scoring notes", "scheduling", "money", "other"]
 MAX_LESSON, MAX_KEPT, MAX_PER_DAY, MAX_RULE = 400, 2000, 40, 400
+HUB = "https://shema-hub.onrender.com"
 _LOCK = threading.RLock()
 
 
@@ -293,10 +294,16 @@ class _Stay(urllib.request.HTTPRedirectHandler):
 _NO_REDIRECT = urllib.request.build_opener(_Stay)
 
 
+def hub():
+    """The shared model people can sign in to. SHEMA_HUB_URL names another one; set to nothing, there is none."""
+    url = os.environ.get("SHEMA_HUB_URL", HUB)
+    return Remote(url) if url else None
+
+
 def current():
-    """The hub when SHEMA_HUB_URL is set; otherwise this computer only."""
-    url = os.environ.get("SHEMA_HUB_URL")
-    return Remote(url) if url else Store(root())
+    """The shared model once this person signed in to it; until then this computer only."""
+    at = hub()
+    return at if at and at._token() else Store(root())
 
 
 def keep_private(entry: dict) -> None:

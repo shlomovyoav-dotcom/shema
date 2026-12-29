@@ -32,10 +32,15 @@ def routes(hub=None) -> list[Route]:
     def place():
         if hub:
             return hub
-        url = os.environ.get("SHEMA_HUB_URL")
-        key = (url, str(S.root()))
+        return S.current()
+
+    def shared():
+        """What sign-in talks to. Kept between calls, because it remembers the sign-in under way."""
+        if hub:
+            return hub
+        key = (os.environ.get("SHEMA_HUB_URL", S.HUB), str(S.root()))
         if key not in local:
-            local[key] = S.current()
+            local[key] = S.hub()
         return local[key]
 
     def token(request: Request) -> str:
@@ -74,13 +79,13 @@ def routes(hub=None) -> list[Route]:
                 except S.SignIn as e:
                     if hub:
                         raise
-                    state = {"signed_in": False, "closed": str(e)[:1].upper() + str(e)[1:] + "."}
-                if state.get("signed_in") is False:
-                    state.setdefault("closed", "Sign in to teach the shared model.")
+                    state = await run_in_threadpool(S.Store(S.root()).state, who)  # signed out meanwhile: this computer only
                 if not hub:
+                    if shared() and not state.get("signed_in"):
+                        state["signed_in"] = False
                     state["terms"] = {"accepted": terms.accepted(), "version": terms.VERSION, "en": terms.text("en"), "he": terms.text("he")}
                     state["me"] = S.private_rules()  # read from this computer, for this computer's page
-                return JSONResponse(dict(state, where="hub" if hub or isinstance(at, S.Remote) else "local"))
+                return JSONResponse(dict(state, where="hub" if hub or state.get("signed_in") else "local"))
             body = await read_json(request)
             if action == "agree" and not hub:
                 if body.get("version") != terms.VERSION:
@@ -114,8 +119,8 @@ def routes(hub=None) -> list[Route]:
         """On the hub: GitHub's device flow. On this computer: the same steps, passed on to the hub."""
         step = request.path_params["step"]
         try:
-            body, at = await read_json(request), place()
-            if step not in ("start", "finish", "out") or not hasattr(at, "signin_start"):
+            body, at = await read_json(request), shared()
+            if step not in ("start", "finish", "out") or not at:
                 return JSONResponse({"error": "not found"}, 404)
             if not hub and step != "out":
                 terms.require()

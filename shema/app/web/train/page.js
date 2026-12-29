@@ -288,7 +288,7 @@ $("all").onclick = () => { for (const s of S.seg) if (s.k >= 0 && !s.st) s.st = 
 $("meter").onchange = () => { if (S.chart) $("lay").click(); }; $("mine").onchange = drawTeach;
 $("teach").onclick = async () => {
   const ex = E.pack(checked().map((s) => [E.pool(S.heard.chroma, s.a, s.b), s.k])).slice(0, 400); $("teach").disabled = true; say("taught", "Teaching…");
-  try { await S.store.teach(ex); S.sent = true; say("taught", `Thank you. ${ex.length} chords added to the shared model.`); drawTeach(); } catch (e) { say("taught", "Not saved: " + (e.message || "try again"), true); $("teach").disabled = false; }
+  try { await S.store.teach(ex); S.sent = true; say("taught", `Thank you. Shema learned ${ex.length} ${ex.length === 1 ? "chord" : "chords"}${S.state.where === "local" ? " on this computer" : ""}.`); drawTeach(); } catch (e) { say("taught", "Not saved: " + (e.message || "try again"), true); $("teach").disabled = false; }
 };
 for (const k of KINDS) $("kind").append(el("option", { value: k, textContent: k[0].toUpperCase() + k.slice(1) }));
 for (let i = 1; i <= 5; i++) $("stars").append(el("button", { textContent: i, onclick: () => { S.rating = i; [...$("stars").children].forEach((b, j) => b.setAttribute("aria-pressed", j + 1 === i)); } }));
@@ -305,9 +305,9 @@ $("ask").onclick = async () => {
 $("save").onclick = async () => {
   const rule = $("rule").value.replace(/\s+/g, " ").trim(), general = $("gen").checked;
   if (!S.rating) return say("saved", "Pick a score from 1 to 5.", true); if (rule.length < 8) return say("saved", "Write the rule in one sentence.", true);
-  if (!S.state || (S.state.closed && (general || S.state.signed_in !== false))) return say("saved", (S.state && S.state.closed) || "Still connecting. Try again in a moment.", true);
+  if (!S.state || S.state.closed) return say("saved", (S.state && S.state.closed) || "Still connecting. Try again in a moment.", true);
   $("save").disabled = true;
-  try { await S.store.rule({ kind: $("kind").value, rating: S.rating, rule, general, task: $("task").value, draft: $("pasted").value, note: $("note").value }); say("saved", general ? "Saved. Everyone gets it once the owner approves it." : "Saved for you only."); for (const i of ["rule", "note", "task", "pasted"]) $(i).value = ""; $("gen").checked = false; S.rating = 0; for (const b of $("stars").children) b.setAttribute("aria-pressed", false); }
+  try { await S.store.rule({ kind: $("kind").value, rating: S.rating, rule, general, task: $("task").value, draft: $("pasted").value, note: $("note").value }); say("saved", general && S.state.where !== "local" ? "Saved. Everyone gets it once the owner approves it." : general ? "Saved on this computer. Sign in to share it." : "Saved for you only."); for (const i of ["rule", "note", "task", "pasted"]) $(i).value = ""; $("gen").checked = false; S.rating = 0; for (const b of $("stars").children) b.setAttribute("aria-pressed", false); }
   catch (e) { say("saved", "Not saved: " + (e.message || "try again"), true); }
   $("save").disabled = false;
 };

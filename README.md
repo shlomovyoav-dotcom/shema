@@ -24,13 +24,13 @@ The first time, Shema shows its [terms](shema/shared/terms.en.md) ([Hebrew](shem
 | For each chord you confirmed or corrected: 24 numbers from 0 to 99 and the chord's name, in shuffled order | The recording, its title, the chart, the order of the chords |
 | A manager rule, one sentence, if it is useful to everyone | The job, the draft, your notes, rules about you |
 
-Without `SHEMA_HUB_URL` nothing leaves your computer. "Take back everything I taught" removes your lessons and the model is fitted again without them.
+Until you sign in, nothing you teach leaves your computer. The sign-in button is on the page Shema opens when you ask to fix chords by hand. "Take back everything I taught" removes your lessons and the model is fitted again without them.
 
 ## How the shared model learns
 
 It starts from weights fitted on synthetic chords. Every lesson is added, and one person counts for at most 80 chords. The result is used only when at least five people have taught it and it does better than the starting model on people it was not fitted on. Shared manager rules are read and approved by the owner first.
 
-**There is no public shared model running yet.** Until one is, each installation learns from its own lessons only, on its own computer.
+**The shared model is open to invited people only for now.** Without an invitation, Shema learns from you on your own computer.
 
 **Accuracy on real recordings has not been measured yet.** Treat its chords as a first guess.
 

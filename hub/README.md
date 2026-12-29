@@ -15,7 +15,7 @@ A hub holds one shared model. People sign in with GitHub, so one account is one 
 | `SHEMA_HUB_FREEZE` | Optional. `1` puts everyone back on the starting model |
 
 3. **Host.** `hub/Dockerfile` runs anywhere with HTTPS and a disk. `render.yaml` sets it up on Render. Run one copy only, because lessons are held in memory over files.
-4. **Try it.** `/health` answers `{"ok": true}`. Then set `SHEMA_HUB_URL=https://your-hub` where the plugin runs, and open the trainer.
+4. **Try it.** `/health` answers `{"ok": true}`. Then set `SHEMA_HUB_URL=https://your-hub` where the plugin runs, and open the trainer. Without it the plugin uses its own hub.
 
 Start with invited people. Before you write `everyone`, publish who runs the hub, what it keeps and how to have it removed.
 

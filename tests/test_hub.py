@@ -211,10 +211,11 @@ def live(make, monkeypatch):
 def test_the_plugin_signs_in_teaches_and_signs_out(live, tmp_path):
     hub, c, url = live
     s = c.get("/api/train/state").json()
-    assert s["signed_in"] is False and s["closed"] and s["where"] == "hub" and len(s["model"]["weights"]) == 200
+    assert s["signed_in"] is False and "closed" not in s and s["where"] == "local" and len(s["model"]["weights"]) == 200
     assert teach(c, {}, lesson()).status_code == 403
     assert c.post("/api/signin/start", json={}).status_code == 403, "the terms come first"
     terms.accept()
+    assert teach(c, {}, lesson(9)).status_code == 200 and not hub._mem["ear"], "before sign-in it stays on this computer"
     code = c.post("/api/signin/start", json={}).json()
     assert "handle" not in code
     hub.provider.yes(code["code"], ANN)
@@ -227,10 +228,11 @@ def test_the_plugin_signs_in_teaches_and_signs_out(live, tmp_path):
     while hub.model()["chords"] != 6 and time.monotonic() < until:
         time.sleep(0.05)
     s = c.get("/api/train/state").json()
-    assert s["signed_in"] and "closed" not in s and s["mine"]["chords"] == 6 and s["model"]["chords"] == 6
+    assert s["signed_in"] and "closed" not in s and s["mine"]["chords"] == 6 and s["model"]["chords"] == 6 and s["where"] == "hub"
     c.post("/api/train/rule", json={"kind": "money", "rating": 3, "rule": "PRIVATE to this computer", "general": False, "task": "PRIVATE"})
     assert "PRIVATE" not in "".join(f.read_text() for f in hub.dir.rglob("*") if f.is_file())
     assert c.post("/api/signin/out", json={}).status_code == 200 and not saved.exists() and not hub._sessions
+    assert c.get("/api/train/state").json()["where"] == "local"
 
 
 def test_a_token_goes_only_to_the_hub_that_gave_it(live):
@@ -258,3 +260,20 @@ def test_many_people_teach_at_once(live):
     hub.refit()
     assert hub.model()["people"] == 20 and hub.model()["chords"] == 480
     assert sum(len(les["ex"]) for f in (hub.dir / "ear").glob("*.json") for les in json.loads(f.read_text())) == 480
+
+
+def test_a_sign_in_that_ended_falls_back_to_this_computer(live):
+    hub, c, url = live
+    terms.accept()
+    S.Remote(url)._keep("t" * 43)
+    hub.open = False
+    s = c.get("/api/train/state")
+    assert s.status_code == 200 and s.json()["where"] == "local" and s.json()["signed_in"] is False
+    assert teach(c, {}, lesson()).status_code == 200
+
+
+def test_no_hub_when_it_is_switched_off(make, monkeypatch):
+    monkeypatch.setenv("SHEMA_HUB_URL", "")
+    c = TestClient(Starlette(routes=routes()))
+    terms.accept()
+    assert "signed_in" not in c.get("/api/train/state").json() and c.post("/api/signin/start", json={}).status_code == 404
